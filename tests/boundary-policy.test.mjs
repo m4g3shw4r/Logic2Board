@@ -34,7 +34,9 @@ test("rejects product terms in core content", () => {
 });
 
 test("rejects machine-specific paths in core content", () => {
-  const root = fixture({ "apps/cli/config.mjs": "D:\\\\K1CAD\\\\bin\\\\kicad-cli.exe" });
+  const pathSeparator = String.fromCharCode(92);
+  const machinePath = ["D:", "K1CAD", "bin", "kicad-cli.exe"].join(pathSeparator);
+  const root = fixture({ "apps/cli/config.mjs": machinePath });
   try {
     assert.deepEqual(inspectCoreBoundary(root), [{ type: "absolute_machine_path", file: "apps/cli/config.mjs" }]);
   } finally {
