@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  declaredSupport,
+  discoverKiCad,
+  executableCandidates,
+  parseKiCadVersion,
+  probeKiCadCli
+} from "../packages/compatibility/src/kicad-capabilities.mjs";
+
+test("parses KiCad semantic versions", () => {
+  assert.deepEqual(parseKiCadVersion("Application: KiCad PCB Editor\nVersion: 10.0.3"), {
+    major: 10, minor: 0, patch: 3, raw: "KiCad PCB Editor\nVersion: 10.0.3", normalized: "10.0.3"
+  });
+  assert.equal(parseKiCadVersion("not KiCad"), null);
+});
+
+test("declares conservative support by generation", () => {
+  assert.equal(declaredSupport({ major: 10 }).status, "primary");
+  assert.equal(declaredSupport({ major: 8 }).mutation_policy, "preview_only_until_roundtrip_verified");
+  assert.equal(declaredSupport({ major: 5 }).status, "unsupported");
+});
+
+test("prioritizes explicit CLI paths without fixed local defaults", () => {
+  const candidates = executableCandidates({
+    platform: "linux",
+    environment: { L2B_KICAD_CLI: "/opt/kicad/bin/kicad-cli", PATH: "/usr/bin" }
+  });
+  assert.equal(candidates[0], "/opt/kicad/bin/kicad-cli");
+  assert.ok(candidates.includes("/usr/bin/kicad-cli"));
+});
+
+test("probes detected CLI capabilities", async () => {
+  const runner = async (_executable, args) => {
+    if (args[0] === "--version") return { ok: true, stdout: "KiCad CLI 10.0.3", stderr: "" };
+    return { ok: true, stdout: "sch erc\npcb drc\nsch export", stderr: "" };
+  };
+  const report = await probeKiCadCli("/test/kicad-cli", { runner });
+  assert.equal(report.detected, true);
+  assert.equal(report.capabilities.schematic_erc, true);
+  assert.equal(report.capabilities.pcb_drc, true);
+  assert.equal(report.capabilities.ipc_write, "requires_roundtrip_fixture");
+});
+
+test("reports unavailable CLI instead of guessing", async () => {
+  const result = await discoverKiCad({
+    candidates: ["/missing/kicad-cli"],
+    exists: async () => { throw new Error("missing"); }
+  });
+  assert.equal(result.selected, null);
+  assert.equal(result.diagnostics[0].code, "kicad_cli_not_found");
+});
