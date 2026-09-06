@@ -9,7 +9,7 @@ const TEXT_EXTENSIONS = new Set([
   ".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_mod", ".kicad_sym"
 ]);
 const FORBIDDEN_PRODUCT_TERMS = /\b(?:calton|voltsense|voltsen)\b/i;
-const ABSOLUTE_MACHINE_PATH = /(?:[A-Za-z]:[\\/](?:Users|Kicad|K1CAD)|\/(?:home|Users)\/)/i;
+const ABSOLUTE_MACHINE_PATH = /(?:[A-Za-z]:[\\/]+(?:Users|Kicad|K1CAD)|\/(?:home|Users)\/)/i;
 
 function walk(directory) {
   const result = [];
