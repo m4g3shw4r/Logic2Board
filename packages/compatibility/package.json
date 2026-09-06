@@ -1,0 +1,10 @@
+{
+  "name": "@logic2board/compatibility",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "KiCad version and capability detection for Logic2Board.",
+  "engines": {
+    "node": ">=20"
+  }
+}
