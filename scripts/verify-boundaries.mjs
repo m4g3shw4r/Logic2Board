@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const CORE_ROOTS = ["apps", "packages", "schemas", "fixtures", "integrations"];
 const TEXT_EXTENSIONS = new Set([
@@ -45,14 +46,20 @@ export function inspectCoreBoundary(root = process.cwd()) {
   return findings;
 }
 
-const findings = inspectCoreBoundary();
-if (findings.length > 0) {
-  console.error(JSON.stringify({ status: "fail", findings }, null, 2));
-  process.exitCode = 1;
-} else {
-  console.log(JSON.stringify({
-    status: "pass",
-    scanned_roots: CORE_ROOTS,
-    policy: "Core code and fixtures must remain product-independent and machine-independent."
-  }, null, 2));
+function main() {
+  const findings = inspectCoreBoundary();
+  if (findings.length > 0) {
+    console.error(JSON.stringify({ status: "fail", findings }, null, 2));
+    process.exitCode = 1;
+  } else {
+    console.log(JSON.stringify({
+      status: "pass",
+      scanned_roots: CORE_ROOTS,
+      policy: "Core code and fixtures must remain product-independent and machine-independent."
+    }, null, 2));
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
