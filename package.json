@@ -9,7 +9,7 @@
   },
   "scripts": {
     "check": "node --check scripts/verify-boundaries.mjs",
-    "test": "node --test tests",
+    "test": "node scripts/run-tests.mjs",
     "verify:boundary": "node scripts/verify-boundaries.mjs",
     "doctor": "node apps/cli/bin/l2b.mjs doctor",
     "compatibility": "node apps/cli/bin/l2b.mjs compatibility"
