@@ -2,7 +2,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const CORE_ROOTS = ["apps", "packages", "schemas", "fixtures", "integrations"];
-const TEXT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".json", ".yaml", ".yml", ".md", ".txt"]);
+const TEXT_EXTENSIONS = new Set([
+  ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts",
+  ".json", ".yaml", ".yml", ".md", ".txt",
+  ".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_mod", ".kicad_sym"
+]);
 const FORBIDDEN_PRODUCT_TERMS = /\b(?:calton|voltsense|voltsen)\b/i;
 const ABSOLUTE_MACHINE_PATH = /(?:[A-Za-z]:[\\/](?:Users|Kicad|K1CAD)|\/(?:home|Users)\/)/i;
 
