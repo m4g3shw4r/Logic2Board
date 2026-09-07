@@ -8,7 +8,9 @@ The project will combine deterministic EDA operations, version-aware KiCad adapt
 
 ## Current status
 
-Day 3 read-only design intelligence is implemented: versioned IR, native file readers, isolated native netlist exports, schematic/PCB reconciliation, inventory, maturity gates, and JSON CLI commands. The repository remains private and product-independent.
+Day 4 adds a narrowly verified, transaction-safe mutation slice: preview and immutable plans, exact-target generic footprint moves for one proven PCB format revision, staged validation, final-hash checks, and rollback. Day 3 design intelligence remains read-only.
+
+The only enabled mutation is `move_footprint` for synthetic-fixture-proven KiCad PCB revision `20260206`; it is not a claim of general KiCad writing support. Every mutation requires an explicit `--root`, preview, and the exact returned plan ID.
 
 See [the Day 3 contract, usage, and limitations](docs/DAY3_DESIGN_INTELLIGENCE.md) and [local verification evidence](docs/evidence/DAY3_LOCAL_VERIFICATION_2026-09-07.md). Run `npm test`, `npm run check`, and `npm run verify:boundary` to verify the foundation.
 

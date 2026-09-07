@@ -13,3 +13,6 @@ output/
 component-assets/
 evidence/
 transactions/
+!packages/transactions/
+!packages/transactions/src/
+!packages/transactions/src/*.mjs

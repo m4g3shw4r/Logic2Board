@@ -16,3 +16,16 @@ export function selectFileAdapter(root, formatVersion) {
     netEncoding: root === "kicad_pcb" && formatVersion === "20260206" ? "name" : "code-and-name"
   };
 }
+
+// This is deliberately narrower than the reader.  It is backed by the Day 4
+// synthetic round-trip fixture and changes only an existing footprint `at`
+// clause without serializing the rest of the S-expression.
+export function selectMutationAdapter(root, formatVersion, operation) {
+  if (root !== "kicad_pcb" || formatVersion !== "20260206" || operation !== "move_footprint") return null;
+  return {
+    id: "kicad-pcb-20260206-move-footprint-v1",
+    format: root, formatVersion, formatGeneration: 10, status: "verified",
+    capabilities: { preview: true, apply: true, rollback: true, nativeCheck: "optional" },
+    coverage: "Synthetic generic footprint move; byte-preserving splice plus parse/reopen comparison. Not general KiCad write compatibility."
+  };
+}

@@ -8,4 +8,4 @@ All fixtures are newly authored, synthetic and product-neutral. Parser fixtures 
 - `synthetic/symbol.kicad_sch`: generation 10 format 20260306 with one generic two-pin symbol and two labelled wires. Direct file reading leaves connectivity unknown. Local native snapshot export reports /SIGNAL and /RETURN. The leading slash is retained exactly.
 - `../ir/design.mjs`: independently authored synthetic IR fixture for deterministic reconciliation tests.
 
-Older PCB revisions are exercised with small inline synthetic format variants in the tests. Schematic revision selection is declared separately from installed KiCad compatibility. Unknown revisions are rejected, and none of these fixtures authorizes mutation.
+Older PCB revisions are exercised with small inline synthetic format variants in the tests. Schematic revision selection is declared separately from installed KiCad compatibility. Unknown revisions are rejected. The sole Day 4 exception is `synthetic/pair.kicad_pcb` at revision `20260206`: it proves one byte-spliced generic footprint-position move and rollback only, never general KiCad writing.
