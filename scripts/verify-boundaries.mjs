@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const CORE_ROOTS = ["apps", "packages", "schemas", "fixtures", "integrations"];
@@ -34,7 +34,7 @@ export function inspectCoreBoundary(root = process.cwd()) {
     for (const file of walk(directory)) {
       if (!isText(file)) continue;
       const text = readFileSync(file, "utf8");
-      const relativePath = relative(root, file);
+      const relativePath = relative(root, file).split(sep).join("/");
       if (FORBIDDEN_PRODUCT_TERMS.test(text)) {
         findings.push({ type: "product_reference", file: relativePath });
       }
