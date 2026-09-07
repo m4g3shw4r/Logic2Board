@@ -42,6 +42,9 @@ function identity(board) {
     footprints: board.footprints.map(item => item.reference.value).sort(),
     pads: board.footprints.map(item => [item.reference.value, ...item.pads.map(pad => `${pad.number.value}:${pad.net.value ?? ""}`).sort()]).sort(),
     nets: board.nets.map(net => net.name.value).sort(),
+    tracks: board.tracks.map(item => item.net.value ?? "").sort(),
+    vias: board.vias.map(item => item.net.value ?? "").sort(),
+    zones: board.zones.map(item => item.net.value ?? "").sort(),
     unknown: board.unknown.map(item => item.text)
   };
 }
@@ -80,7 +83,7 @@ export async function previewMutation(intent, { allowedRoots, clock = () => new 
     const semanticChanges = [{ kind: "footprint_position", reference: intent.reference, before: target.position, after: { x: Number(x), y: Number(y), rotation: target.position.rotation } }];
     const planCore = { schemaVersion: "l2b.mutation-plan.v1", operation: intent.operation, createdAt: clock(), allowedRoots: roots, sources: [{ path: sourcePath, sha256: snapshot.hash }], targets: [{ reference: intent.reference, sourcePath, originalPosition: target.position }], adapter, formatEvidence: { format: evidence.source.format, formatVersion: evidence.source.formatVersion, reader: evidence.source.adapter?.id ?? null }, preconditions: { exactTargetCount: 1, sourceHash: snapshot.hash, coordinateSystem: "pcb-mm-explicit-at", adapterCapability: "apply" }, semanticChanges, unsupportedData: evidence.parsed.board.unknown, assumptions: ["Coordinates are explicit KiCad PCB millimetres.", "Native validation is attempted only when an external validator is supplied."], requiredValidation: ["parse staged file", "reopen through selected adapter", "identity/connectivity/unknown-data comparison", "final hash verification"] };
     const planId = planIdentifier(planCore), plan = { ...planCore, contentHash: sha256(Buffer.from(stable(planCore))), planId };
-    return result("pass", { eligibleToApply: true, planId, plan, diff: `footprint ${intent.reference}: at ${target.position.x} ${target.position.y} -> ${x} ${y}`, maturity: "verified" });
+    return result("pass", { eligibleToApply: true, planId, plan, diff: `footprint ${intent.reference}: at ${target.position.x} ${target.position.y} -> ${x} ${y}`, maturity: adapter.status });
   } catch (error) { return result(error.message.includes("No verified") ? "unsupported" : "fail", { eligibleToApply: false, message: error.message, maturity: "blocked" }); }
 }
 
@@ -122,7 +125,7 @@ export async function applyMutation(planOrId, { allowedRoots, hooks = {}, native
     const transactionId = sha256(Buffer.from(plan.planId + final.hash + backup));
     const transaction = { schemaVersion: "l2b.transaction.v1", transactionId, planId: plan.planId, sourcePath, beforeHash: before.hash, afterHash: final.hash, backup, adapter: plan.adapter, validation: { structural: "pass", reopen: "pass", native }, committedAt: new Date().toISOString() };
     await writeFile(join(paths.transactions, transactionId + ".json"), stable(transaction), { flag: "wx" });
-    return result("pass", { transaction, maturity: native.outcome === "pass" ? "verified" : "provisional" });
+    return result("pass", { transaction, maturity: native.outcome === "pass" ? adapter.status : "provisional" });
   } catch (error) {
     if (stage) await unlink(stage).catch(() => {});
     // A post-replace validation/recording failure is never allowed to leave a

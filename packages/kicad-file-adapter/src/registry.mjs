@@ -24,8 +24,8 @@ export function selectMutationAdapter(root, formatVersion, operation) {
   if (root !== "kicad_pcb" || formatVersion !== "20260206" || operation !== "move_footprint") return null;
   return {
     id: "kicad-pcb-20260206-move-footprint-v1",
-    format: root, formatVersion, formatGeneration: 10, status: "verified",
+    format: root, formatVersion, formatGeneration: 10, status: "provisional",
     capabilities: { preview: true, apply: true, rollback: true, nativeCheck: "optional" },
-    coverage: "Synthetic generic footprint move; byte-preserving splice plus parse/reopen comparison. Not general KiCad write compatibility."
+    coverage: "Synthetic generic footprint move; byte-preserving splice plus parse/reopen comparison. Native KiCad DRC execution is recorded when available, but this fixture has not established connectivity-preserving movement. Not general KiCad write compatibility."
   };
 }

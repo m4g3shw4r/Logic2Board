@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { discoverKiCad, executableCandidates } from "../../../packages/compatibility/src/kicad-capabilities.mjs";
+import { validateStagedPcbWithKiCad } from "../../../packages/kicad-cli-adapter/src/pcb-validation.mjs";
 import { runReadCommand } from "../../../packages/core/src/service.mjs";
 import { previewMutation, applyMutation, rollbackMutation } from "../../../packages/transactions/src/service.mjs";
 
@@ -44,7 +45,13 @@ if (!command || ["--help","-h"].includes(command)) {
   else {
     let output;
     if (command === "preview") output = await previewMutation({ operation: argumentsList[0], source: option("--source"), reference: option("--reference"), position: { x: Number(option("--x")), y: Number(option("--y")) } }, { allowedRoots:[root] });
-    else if (command === "apply") output = await applyMutation(argumentsList[0], { allowedRoots:[root] });
+    else if (command === "apply") {
+      const selected = (await discoverKiCad()).selected;
+      const nativeValidate = selected?.capabilities.pcb_drc
+        ? stage => validateStagedPcbWithKiCad({ executable:selected.executable, version:selected.version.normalized, source:stage })
+        : undefined;
+      output = await applyMutation(argumentsList[0], { allowedRoots:[root], nativeValidate });
+    }
     else output = await rollbackMutation(argumentsList[0], { allowedRoots:[root] });
     json({tool:"logic2board",command,...output}); process.exitCode=output.outcome === "pass" ? 0 : 2;
   }
