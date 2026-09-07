@@ -12,7 +12,7 @@ test("parses KiCad semantic versions", () => {
   assert.deepEqual(parseKiCadVersion("Application: KiCad PCB Editor\nVersion: 10.0.3"), {
     major: 10, minor: 0, patch: 3, raw: "KiCad PCB Editor\nVersion: 10.0.3", normalized: "10.0.3"
   });
-  assert.equal(parseKiCadVersion("not KiCad"), null);
+  assert.equal(parseKiCadVersion("10.0.3").normalized, "10.0.3");\n  assert.equal(parseKiCadVersion("not KiCad"), null);
 });
 
 test("declares conservative support by generation", () => {
