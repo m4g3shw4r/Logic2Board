@@ -58,7 +58,8 @@ export function executableCandidates({ platform = process.platform, environment 
     if (environment[key]) result.push(environment[key]);
   }
 
-  const pathDelimiter = platform === "win32" ? ";" : ":";\n  const pathEntries = String(environment.PATH ?? "").split(pathDelimiter).filter(Boolean);
+  const pathDelimiter = platform === "win32" ? ";" : ":";
+  const pathEntries = String(environment.PATH ?? "").split(pathDelimiter).filter(Boolean);
   for (const directory of pathEntries) {
     for (const name of names) result.push(join(directory, name));
   }
