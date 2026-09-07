@@ -115,6 +115,9 @@ export async function applyMutation(planOrId, { allowedRoots, hooks = {}, native
     const native = nativeValidate ? await nativeValidate(stage) : { outcome: "insufficient_evidence", reason: "No native validator available" };
     if (["fail", "error"].includes(native.outcome)) throw new Error("Native validation failed");
     await hooks.beforeReplace?.(stage);
+    // A successful preview/stage is never authority to overwrite a later user
+    // edit.  Check the source again at the final replace boundary.
+    if ((await sourceSnapshot(sourcePath)).hash !== before.hash) throw new Error("Concurrent source modification detected before replacement");
     backup = join(paths.transactions, plan.contentHash + "." + Date.now() + ".before");
     await writeFile(backup, before.bytes, { flag: "wx" });
     // rename is the only source replacement; source is never edited in place.

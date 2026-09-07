@@ -34,3 +34,7 @@ node apps/cli/bin/l2b.mjs evidence <transaction-id> --root <project-root>
 KiCad 10 is primary, 9 is secondary, 8 and 7 are provisional, and 6 is experimental. Historical releases outside this matrix are unsupported in M0.
 
 Version detection does not authorize mutation. Any write needs an explicit preview, a verified adapter, a round-trip fixture, native reopen/validation, evidence, and rollback.
+
+## Day 6 adversarial status
+
+The Day 6 portable suite verifies refusal/preservation behavior for malformed and truncated sources, unknown-data retention within the one bounded splice, Unicode/spaced paths, read-only files, final-boundary concurrent modification, link/transaction-storage alias attempts, native-process error handling, cleanup-failure precedence, and CLI/MCP service parity. These are synthetic or platform-specific verification results, not additional native KiCad-version evidence. See [the Day 6 report](DAY6_CROSS_VERSION_ADVERSARIAL_VERIFICATION_2026-09-12.md).

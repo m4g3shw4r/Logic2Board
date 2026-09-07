@@ -35,7 +35,7 @@ export async function transactionPaths(root, source) {
   try { const info = await lstat(storage); if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("Transaction storage is not a real directory"); }
   catch (error) { if (error.code !== "ENOENT") throw error; await mkdir(storage, { recursive: true }); }
   const actualStorage = await realpath(storage);
-  if (!inside(root, actualStorage) || fold(actualStorage) === fold(dirname(source))) throw new Error("Transaction storage escapes project root or aliases source directory");
+  if (!inside(root, actualStorage) || inside(actualStorage, source) || fold(actualStorage) === fold(dirname(source))) throw new Error("Transaction storage escapes project root or aliases source directory");
   for (const name of ["plans", "staging", "transactions", "evidence"]) {
     const path = resolve(actualStorage, name);
     if (!inside(actualStorage, path)) throw new Error("Transaction child escapes storage");
