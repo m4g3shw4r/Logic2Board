@@ -51,3 +51,17 @@ test("reports unavailable CLI instead of guessing", async () => {
   assert.equal(result.selected, null);
   assert.equal(result.diagnostics[0].code, "kicad_cli_not_found");
 });
+
+test("skips an unusable installation and selects the next viable CLI", async () => {
+  const result = await discoverKiCad({
+    candidates: ["/first/kicad-cli", "/second/kicad-cli"],
+    exists: async () => undefined,
+    runner: async (executable, args) => {
+      if (executable.includes("first")) return { ok: false, stdout: "", stderr: "not runnable", error: null };
+      if (args[0] === "--version") return { ok: true, stdout: "KiCad CLI 10.0.3", stderr: "" };
+      return { ok: true, stdout: "", stderr: "" };
+    }
+  });
+  assert.equal(result.selected.executable, "/second/kicad-cli");
+  assert.deepEqual(result.attempts.map((attempt) => attempt.detected), [false, true]);
+});
