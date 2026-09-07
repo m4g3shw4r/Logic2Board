@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
-import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 function findTests(directory) {
   const files = [];
@@ -17,6 +17,7 @@ if (tests.length === 0) {
   console.error("No test files found under tests/");
   process.exitCode = 1;
 } else {
-  const result = spawnSync(process.execPath, ["--test", ...tests], { stdio: "inherit" });
-  process.exitCode = result.status ?? 1;
+  // Loading node:test files in-process preserves their TAP results while avoiding
+  // an unnecessary child-process boundary in restricted developer sandboxes.
+  for (const test of tests) await import(pathToFileURL(resolve(test)).href);
 }

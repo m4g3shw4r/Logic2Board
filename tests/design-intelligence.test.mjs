@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {readFile, mkdtemp, writeFile, chmod, rm, readdir} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
-import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {parseSExpression,atoms,child} from "../packages/kicad-file-adapter/src/sexpr.mjs";
 import {selectFileAdapter} from "../packages/kicad-file-adapter/src/registry.mjs";
@@ -14,6 +13,7 @@ import {reconcile} from "../packages/core/src/reconcile.mjs";
 import {inspectOutline} from "../packages/core/src/inspect-board.mjs";
 import {loadDesign,analyzeDesign,runReadCommand} from "../packages/core/src/service.mjs";
 import {pairedDesign} from "../fixtures/ir/design.mjs";
+import {runCli} from "../apps/cli/bin/l2b.mjs";
 const fixture=p=>resolve("fixtures/kicad",p);
 const codes=r=>r.findings.map(f=>f.code);
 const hash=b=>createHash("sha256").update(b).digest("hex");
@@ -184,9 +184,9 @@ test("CLI JSON, exit codes, Unicode paths and byte-for-byte read-only behavior",
     await chmod(file,0o444);
     const before=hash(await readFile(file)), entries=await readdir(directory);
     for(const command of ["inspect","maturity","validate"]) {
-      const proc=spawnSync(process.execPath,["apps/cli/bin/l2b.mjs",command,file],{encoding:"utf8"});
-      assert.equal(JSON.parse(proc.stdout).command,command);
-      assert.equal(proc.status,command==="validate"?1:0);
+      const proc=await runCli([command,file]);
+      assert.equal(proc.output.command,command);
+      assert.equal(proc.exitCode,command==="validate"?1:0);
     }
     assert.equal(hash(await readFile(file)),before);
     assert.deepEqual(await readdir(directory),entries);
@@ -210,11 +210,11 @@ test("ambiguous directories, invalid UTF-8 and malformed project JSON fail hones
     assert.ok(codes(await loadDesign(join(directory,"settings.kicad_pro"))).includes("input_error"));
   } finally {await rm(directory,{recursive:true,force:true});}
 });
-test("CLI compatibility output and doctor missing executable behavior remain intact",()=>{
-  const c=spawnSync(process.execPath,["apps/cli/bin/l2b.mjs","compatibility"],{encoding:"utf8"});
-  assert.equal(c.status,0);assert.equal(JSON.parse(c.stdout).generations["6"],"experimental inspection only");
-  const d=spawnSync(process.execPath,["apps/cli/bin/l2b.mjs","doctor","--kicad-cli","not-an-installed-executable"],{encoding:"utf8"});
-  assert.equal(d.status,2);assert.equal(JSON.parse(d.stdout).selected,null);
-  const missing=spawnSync(process.execPath,["apps/cli/bin/l2b.mjs","inspect"],{encoding:"utf8"});
-  assert.equal(missing.status,2);assert.equal(JSON.parse(missing.stdout).status,"error");
+test("CLI compatibility output and doctor missing executable behavior remain intact",async()=>{
+  const c=await runCli(["compatibility"]);
+  assert.equal(c.exitCode,0);assert.equal(c.output.generations["6"],"experimental inspection only");
+  const d=await runCli(["doctor","--kicad-cli","not-an-installed-executable"]);
+  assert.equal(d.exitCode,2);assert.equal(d.output.selected,null);
+  const missing=await runCli(["inspect"]);
+  assert.equal(missing.exitCode,2);assert.equal(missing.output.status,"error");
 });

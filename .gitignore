@@ -13,6 +13,10 @@ output/
 component-assets/
 evidence/
 transactions/
+.l2b/
+!packages/evidence/
+!packages/evidence/src/
+!packages/evidence/src/*.mjs
 !packages/transactions/
 !packages/transactions/src/
 !packages/transactions/src/*.mjs

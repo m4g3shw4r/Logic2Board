@@ -123,7 +123,7 @@ export async function applyMutation(planOrId, { allowedRoots, hooks = {}, native
     const reopened = boardEvidence(final.bytes, sourcePath);
     if (final.hash !== sha256(Buffer.from(stagedText)) || stable(identity(staged.parsed.board)) !== stable(identity(reopened.parsed.board))) throw new Error("Committed source did not reopen with expected final state");
     const transactionId = sha256(Buffer.from(plan.planId + final.hash + backup));
-    const transaction = { schemaVersion: "l2b.transaction.v1", transactionId, planId: plan.planId, sourcePath, beforeHash: before.hash, afterHash: final.hash, backup, adapter: plan.adapter, validation: { structural: "pass", reopen: "pass", native }, committedAt: new Date().toISOString() };
+    const transaction = { schemaVersion: "l2b.transaction.v1", transactionId, planId: plan.planId, operation:plan.operation, sourcePath, beforeHash: before.hash, afterHash: final.hash, backup, adapter: plan.adapter, diff:plan.semanticChanges, validation: { structural: "pass", reopen: "pass", native }, committedAt: new Date().toISOString() };
     await writeFile(join(paths.transactions, transactionId + ".json"), stable(transaction), { flag: "wx" });
     return result("pass", { transaction, maturity: native.outcome === "pass" ? adapter.status : "provisional" });
   } catch (error) {

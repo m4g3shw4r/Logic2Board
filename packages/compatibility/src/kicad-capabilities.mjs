@@ -74,25 +74,15 @@ export function executableCandidates({ platform = process.platform, environment 
 
 export async function defaultRunner(executable, args, { timeoutMs = 15_000 } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(executable, args, { shell: false, windowsHide: true });
-    let stdout = "";
-    let stderr = "";
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill();
-    }, timeoutMs);
-
-    child.stdout.on("data", (chunk) => { stdout += chunk; });
-    child.stderr.on("data", (chunk) => { stderr += chunk; });
-    child.once("error", (error) => {
-      clearTimeout(timer);
-      resolve({ ok: false, code: null, stdout, stderr, error: error.message, timed_out: false });
-    });
-    child.once("close", (code) => {
-      clearTimeout(timer);
-      resolve({ ok: !timedOut && code === 0, code, stdout, stderr, error: null, timed_out: timedOut });
-    });
+    let child;
+    try { child = spawn(executable, args, { shell:false, windowsHide:true }); }
+    catch (error) { resolve({ ok:false, code:null, stdout:"", stderr:"", error:error.message, timed_out:false }); return; }
+    let stdout = "", stderr = "", timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; child.kill(); }, timeoutMs);
+    child.stdout.on("data", chunk => { stdout += chunk; });
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    child.once("error", error => { clearTimeout(timer); resolve({ ok:false, code:null, stdout, stderr, error:error.message, timed_out:false }); });
+    child.once("close", code => { clearTimeout(timer); resolve({ ok:!timedOut && code === 0, code, stdout, stderr, error:null, timed_out:timedOut }); });
   });
 }
 

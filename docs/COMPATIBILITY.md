@@ -8,6 +8,8 @@ Day 4 enables only `move_footprint` through `kicad-pcb-20260206-move-footprint-v
 
 The 2026-09-08 KiCad 10.0.3 fixture follow-up is recorded in [Day 4 native verification](DAY4_NATIVE_VERIFICATION_2026-09-08.md). The operation is **not native-verified**: KiCad reopened and checked the staged board, but the tested position move produced an unconnected-item finding. Native DRC execution is evidence of tool invocation, not a claim that arbitrary footprint movement preserves routed connectivity.
 
+Day 5 adds [hash-bound runtime evidence manifests](DAY5_NATIVE_VALIDATION_AND_EVIDENCE_2026-09-11.md), not a compatibility promotion. A manifest records native command/version/findings when available and becomes stale if the committed output hash changes. It remains `insufficient_evidence` for readiness and does not make an adapter verified.
+
 Logic2Board detects the KiCad executable and capabilities at runtime. A user may set `L2B_KICAD_CLI` to select an installation explicitly; `KICAD_CLI_PATH` remains a compatibility alias. No fixed local installation path is embedded in the platform.
 
 ## Commands
@@ -16,6 +18,7 @@ Logic2Board detects the KiCad executable and capabilities at runtime. A user may
 node apps/cli/bin/l2b.mjs doctor
 node apps/cli/bin/l2b.mjs doctor --kicad-cli /path/to/kicad-cli
 node apps/cli/bin/l2b.mjs compatibility
+node apps/cli/bin/l2b.mjs evidence <transaction-id> --root <project-root>
 ```
 
 `doctor` reports the selected executable, exact parsed version, declared generation policy, observed CLI capabilities, failed discovery attempts, and diagnostics.

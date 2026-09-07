@@ -43,6 +43,12 @@ test("probes detected CLI capabilities", async () => {
   assert.equal(report.capabilities.ipc_write, "requires_roundtrip_fixture");
 });
 
+test("default probe runner reports spawn and timeout failures as structured results", async () => {
+  const report = await probeKiCadCli("/unavailable/kicad-cli");
+  assert.equal(report.detected, false);
+  assert.equal(report.diagnostics[0].code, "kicad_cli_unavailable");
+});
+
 test("reports unavailable CLI instead of guessing", async () => {
   const result = await discoverKiCad({
     candidates: ["/missing/kicad-cli"],

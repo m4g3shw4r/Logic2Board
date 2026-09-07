@@ -8,7 +8,7 @@ The project will combine deterministic EDA operations, version-aware KiCad adapt
 
 ## Current status
 
-Day 4 adds a narrowly scoped, transaction-safe mutation slice: preview and immutable plans, exact-target generic footprint moves for one proven PCB format revision, staged validation, final-hash checks, and rollback. Day 3 design intelligence remains read-only.
+Day 5 adds hash-bound, runtime evidence manifests for the Day 4 transaction slice. They record source/output hashes, tool and command provenance, native findings, waivers, semantic diff, and rollback reference; they detect stale committed outputs and remain `insufficient_evidence` for readiness. An optional external-engine seam is advisory-only and harmless when absent. Day 3 design intelligence remains read-only.
 
 The only enabled mutation is provisional `move_footprint` support for synthetic KiCad PCB revision `20260206`; it is not a claim of general KiCad writing support or routed-connectivity preservation. Every mutation requires an explicit `--root`, preview, and the exact returned plan ID.
 

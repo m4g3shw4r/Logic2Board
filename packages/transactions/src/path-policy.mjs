@@ -36,11 +36,11 @@ export async function transactionPaths(root, source) {
   catch (error) { if (error.code !== "ENOENT") throw error; await mkdir(storage, { recursive: true }); }
   const actualStorage = await realpath(storage);
   if (!inside(root, actualStorage) || fold(actualStorage) === fold(dirname(source))) throw new Error("Transaction storage escapes project root or aliases source directory");
-  for (const name of ["plans", "staging", "transactions"]) {
+  for (const name of ["plans", "staging", "transactions", "evidence"]) {
     const path = resolve(actualStorage, name);
     if (!inside(actualStorage, path)) throw new Error("Transaction child escapes storage");
     try { const info = await lstat(path); if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("Transaction child is a link or non-directory"); }
     catch (error) { if (error.code !== "ENOENT") throw error; await mkdir(path, { recursive: true }); }
   }
-  return { storage: actualStorage, plans: resolve(actualStorage, "plans"), staging: resolve(actualStorage, "staging"), transactions: resolve(actualStorage, "transactions") };
+  return { storage: actualStorage, plans: resolve(actualStorage, "plans"), staging: resolve(actualStorage, "staging"), transactions: resolve(actualStorage, "transactions"), evidence: resolve(actualStorage, "evidence") };
 }
