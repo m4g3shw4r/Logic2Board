@@ -46,6 +46,10 @@ A source module may move only when all are satisfied:
 6. Writes are previewed, scoped, transactional, and reopen-validated.
 7. The supported KiCad versions and operations are declared by capability.
 
+## Day 3 disposition
+
+The design-intelligence implementation is newly authored from documented KiCad format contracts. No code from the quarantined MCP or sourcing packages was copied into core. Parser and regression ideas were independently implemented with synthetic fixtures. Upstream format references and exact coverage are recorded in [the Day 3 contract](DAY3_DESIGN_INTELLIGENCE.md).
+
 ## Day 1 result
 
 Logic2Board starts with a neutral Node 20 workspace, repository policy, security guidance, contribution rules, a migration ledger, and executable boundary checks. The legacy L2B repository remains intact and is the controlled source for later audit-led extraction.

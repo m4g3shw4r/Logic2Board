@@ -7,10 +7,14 @@
   "engines": {
     "node": ">=20"
   },
+  "bin": { "l2b": "apps/cli/bin/l2b.mjs" },
   "scripts": {
-    "check": "node --check scripts/verify-boundaries.mjs",
+    "check": "node scripts/check-syntax.mjs",
     "test": "node scripts/run-tests.mjs",
     "verify:boundary": "node scripts/verify-boundaries.mjs",
+    "inspect": "node apps/cli/bin/l2b.mjs inspect",
+    "maturity": "node apps/cli/bin/l2b.mjs maturity",
+    "validate": "node apps/cli/bin/l2b.mjs validate",
     "doctor": "node apps/cli/bin/l2b.mjs doctor",
     "compatibility": "node apps/cli/bin/l2b.mjs compatibility"
   }

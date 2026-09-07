@@ -6,7 +6,7 @@ const CORE_ROOTS = ["apps", "packages", "schemas", "fixtures", "integrations"];
 const TEXT_EXTENSIONS = new Set([
   ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts",
   ".json", ".yaml", ".yml", ".md", ".txt",
-  ".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_mod", ".kicad_sym"
+  ".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_mod", ".kicad_sym", ".net"
 ]);
 const FORBIDDEN_PRODUCT_TERMS = /\b(?:calton|voltsense|voltsen)\b/i;
 const ABSOLUTE_MACHINE_PATH = /(?:[A-Za-z]:[\\/]+(?:Users|Kicad|K1CAD)|\/(?:home|Users)\/)/i;
