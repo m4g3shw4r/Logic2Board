@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { join } from "node:path";
+import { posix, win32 } from "node:path";
 import { spawn } from "node:child_process";
 
 const VERSION_PATTERN = /(?:KiCad|kicad-cli)[^0-9]*([0-9]+)\.([0-9]+)(?:\.([0-9]+))?/i;
@@ -61,11 +61,11 @@ export function executableCandidates({ platform = process.platform, environment 
   const pathDelimiter = platform === "win32" ? ";" : ":";
   const pathEntries = String(environment.PATH ?? "").split(pathDelimiter).filter(Boolean);
   for (const directory of pathEntries) {
-    for (const name of names) result.push(join(directory, name));
+    for (const name of names) result.push(targetPath.join(directory, name));
   }
 
   if (platform === "win32" && environment.ProgramFiles) {
-    result.push(join(environment.ProgramFiles, "KiCad", "bin", "kicad-cli.exe"));
+    result.push(targetPath.join(environment.ProgramFiles, "KiCad", "bin", "kicad-cli.exe"));
   }
   return [...new Set(result)];
 }
