@@ -7,6 +7,8 @@
 **Visibility:** Private  
 **Milestone:** `M0 — Universal KiCad Foundation`
 
+> **Product-direction addendum (2026-09-07):** M0 remains unchanged. The intended product is a local terminal engineering chatbot with a Developer Knowledge Studio, user-supplied book/transcript ingestion, versioned electrical knowledge packs, optional model training, and a broad evidence-gated open-source EDA adapter program. See [the product and knowledge roadmap](PRODUCT_ROADMAP_2026-09-07.md) and [the open-source EDA ecosystem plan](OPEN_SOURCE_EDA_ECOSYSTEM_2026-09-07.md).
+
 ## 1. Deadline outcome
 
 At the deadline, Logic2Board (L2B) must provide one reproducible, product-independent, end-to-end workflow:
@@ -74,9 +76,9 @@ It may contain synthetic product-neutral fixtures, public engineering formulas w
 ## 5. Technical architecture
 
 ```text
-User / Astra / MCP client
-          |
-      CLI + MCP
+User / local terminal chat / Astra / MCP client
+                    |
+              CLI + chat + MCP
           |
  Workflow orchestrator
           |
@@ -90,8 +92,8 @@ Policy + transactions + evidence
     \       |       /
      Native KiCad project
           |
- Optional engines: KiBot, Freerouting,
- atopile/SKiDL/tscircuit experiments
+ Optional open-source EDA adapters and
+ versioned electrical knowledge packs
 ```
 
 Proposed structure:
@@ -111,11 +113,16 @@ Logic2Board/
 │   ├── verification/
 │   ├── transactions/
 │   ├── evidence/
-│   └── electrical-truth/
+│   ├── electrical-truth/
+│   ├── knowledge-model/
+│   └── model-providers/
 ├── integrations/
 │   ├── freerouting/
 │   ├── kibot/
+│   ├── simulation/
 │   └── experimental/
+├── knowledge-packs/
+│   └── releasable-manifests/
 ├── schemas/
 ├── fixtures/kicad/
 ├── tests/
@@ -158,6 +165,8 @@ Each adapter declares supported semantic versions and formats, OS constraints, r
 | [SKiDL](https://github.com/devbisme/skidl) | Consider as an experimental circuit-generation input |
 | [tscircuit](https://github.com/tscircuit/tscircuit) | Study its IR, browser, and routing approach; defer dependency decision |
 | Existing KiCad MCP servers | Compare contracts/tests; do not blindly vendor or rely on text-only mutation |
+
+This table is the M0 shortlist. The long-term program continuously catalogs KiCad workflow tools, circuit generators, routers, simulators, field solvers, renderers, alternative EDA systems, and agent/EDA contracts. “Available” means discover and assess broadly; only fixture-backed, isolated, and independently validated operations are promoted. See [the ecosystem plan](OPEN_SOURCE_EDA_ECOSYSTEM_2026-09-07.md).
 
 For every adoption, record the exact upstream version, license, URL, integration method, failure behavior, and maintenance risk.
 
@@ -369,13 +378,15 @@ Defect priority is: data loss/security; false success/readiness; connectivity/id
 
 ## 15. After M0
 
-- M1: controlled schematic generation and editing.
-- M2: sourcing and CAD provenance with live-provider states.
-- M3: constraint-driven placement and visual review.
-- M4: routing backends and return-path/constraint validation.
-- M5: simulation orchestration and model-quality reporting.
-- M6: manufacturing outputs, DFM adapters, and supplier feedback.
-- M7: product profiles held in their own private repositories.
-- M8: broader KiCad/OS compatibility and migration tooling.
+- M1: local terminal chatbot over capability-scoped Logic2Board services.
+- M2: electrical knowledge kernel, deterministic rule engine, provenance, units, tolerances, and evaluation harness.
+- M3: Developer Knowledge Studio for user-supplied local files, extraction review, retrieval indexes, knowledge-pack compilation, and optional model-adapter training.
+- M4: controlled schematic authoring and circuit synthesis, including experimental SKiDL, atopile, and tscircuit adapters.
+- M5: simulation and circuit verification through native KiCad/ngspice plus optional open-source engines.
+- M6: constraint-driven placement, visual review, return-path checks, and explainable layout suggestions.
+- M7: routing backends and route validation, beginning with isolated Freerouting and other reproducible open-source engines.
+- M8: sourcing, CAD provenance, and live-provider evidence isolated from suitability decisions.
+- M9: manufacturing outputs, DFM/panelization adapters, supplier feedback, and independently gated release evidence.
+- M10: broader KiCad/OS compatibility, alternative EDA interchange, ecosystem promotion, migration tooling, and the curated production knowledge edition.
 
 A product repository consumes a versioned L2B release through a project profile and retains its own requirements, safety decisions, and evidence. Product designs never become generic L2B fixtures.

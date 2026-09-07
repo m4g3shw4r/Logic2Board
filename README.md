@@ -12,6 +12,8 @@ Day 3 read-only design intelligence is implemented: versioned IR, native file re
 
 See [the Day 3 contract, usage, and limitations](docs/DAY3_DESIGN_INTELLIGENCE.md) and [local verification evidence](docs/evidence/DAY3_LOCAL_VERIFICATION_2026-09-07.md). Run `npm test`, `npm run check`, and `npm run verify:boundary` to verify the foundation.
 
+The long-term product is a [local terminal engineering chatbot with a Developer Knowledge Studio](docs/PRODUCT_ROADMAP_2026-09-07.md). Users provide exact local book or transcript files; Logic2Board builds reviewed, versioned knowledge packs without fetching source material. A [living open-source EDA ecosystem plan](docs/OPEN_SOURCE_EDA_ECOSYSTEM_2026-09-07.md) governs optional KiCad, automation, generation, simulation, routing, rendering, and interchange adapters.
+
 ## Core principles
 
 - Detect capabilities instead of assuming a KiCad version.
