@@ -13,8 +13,8 @@ export const GENERATION_POLICY = Object.freeze({
 });
 
 export function parseKiCadVersion(output) {
-  const text = String(output ?? "");\n  const match = text.match(VERSION_PATTERN) ?? text.match(/^\\s*([0-9]+)\\.([0-9]+)(?:\\.([0-9]+))?\\s*$/);
-  if (!match) return null;
+  const text = String(output ?? "");
+  const match = text.match(VERSION_PATTERN) ?? text.match(/^\s*([0-9]+)\.([0-9]+)(?:\.([0-9]+))?\s*$/);
   return {
     major: Number(match[1]),
     minor: Number(match[2]),
