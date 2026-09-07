@@ -115,15 +115,17 @@ export async function probeKiCadCli(executable, { runner = defaultRunner } = {})
     };
   }
 
-  const helpResult = await runner(executable, ["--help"]);
-  const help = [helpResult.stdout, helpResult.stderr].join("\n").toLowerCase();
-  const has = (value) => help.includes(value);
+  const [ercResult, drcResult, exportResult] = await Promise.all([
+    runner(executable, ["sch", "erc", "--help"]),
+    runner(executable, ["pcb", "drc", "--help"]),
+    runner(executable, ["sch", "export", "--help"])
+  ]);
   const capabilities = {
     inspect: true,
-    validate: has("erc") || has("drc"),
-    schematic_erc: has("erc"),
-    pcb_drc: has("drc"),
-    export: has("export"),
+    validate: ercResult.ok || drcResult.ok,
+    schematic_erc: ercResult.ok,
+    pcb_drc: drcResult.ok,
+    export: exportResult.ok,
     ipc_read: version.major >= 9 ? "requires_runtime_probe" : false,
     ipc_write: "requires_roundtrip_fixture",
     mutation: "preview_only_until_roundtrip_verified"
@@ -135,10 +137,7 @@ export async function probeKiCadCli(executable, { runner = defaultRunner } = {})
     version,
     support,
     capabilities,
-    diagnostics: helpResult.ok ? [] : [{
-      code: "kicad_cli_help_unavailable",
-      message: helpResult.error || helpResult.stderr || "Capabilities are limited to version policy because help probing failed."
-    }]
+    diagnostics: []
   };
 }
 
