@@ -52,7 +52,8 @@ export function declaredSupport(version) {
 
 export function executableCandidates({ platform = process.platform, environment = process.env } = {}) {
   const names = platform === "win32" ? ["kicad-cli.exe", "kicad-cli"] : ["kicad-cli"];
-  const targetPath = platform === "win32" ? win32 : posix;\n  const result = [];
+  const targetPath = platform === "win32" ? win32 : posix;
+  const result = [];
 
   for (const key of ["L2B_KICAD_CLI", "KICAD_CLI_PATH"]) {
     if (environment[key]) result.push(environment[key]);
