@@ -2,15 +2,16 @@
 
 ## Status
 
-**No M0 release candidate is published and no tag is created.** The audited
-snapshot is a private pre-release foundation whose M0 decision is blocked by
-the missing runnable MCP entry point and incomplete nine-command transport
-parity.
+The final mandatory M0 implementation blocker is closed: a runnable stdio MCP
+server exposes the exact nine-command surface through the same application
+service as the CLI. The candidate remains a private pre-release foundation,
+not a production or fabrication release.
 
 The workspace package remains version `0.1.0`. The repository had no prior tag
-convention; if every M0 gate later passes, `m0-rc.1` is the proposed clear
-annotated tag. That name is documented only and must not be created for this
-blocked audit.
+convention, so `m0-rc.1` is the documented annotated release-candidate tag. It
+may be created only after Windows/Ubuntu CI pass for the exact commit;
+disposable clean-clone verification already passes. The tag does not imply
+production readiness.
 
 ## Included, within stated scope
 
@@ -24,8 +25,19 @@ blocked audit.
   replacement, backup, evidence, stale-output detection, and rollback.
 - CLI contracts for doctor, compatibility, inspect, maturity, validate,
   preview, apply, evidence, and rollback.
-- A transport-neutral MCP mutation seam sharing the CLI transaction services.
+- A runnable MCP stdio server with explicit schemas for exactly nine M0 tools.
+- One shared CLI/MCP application service and a host-owned canonical-root boundary.
 - Lockfile-based, lifecycle-script-disabled installation and Windows/Linux CI.
+
+## MCP protocol dependency
+
+- `@modelcontextprotocol/server` 2.0.0 and its `@modelcontextprotocol/core`
+  2.0.0 dependency, from the official TypeScript SDK repository, MIT license.
+- Zod 4.5.4, MIT license, used only to define and enforce tool input schemas.
+- The SDK owns MCP lifecycle, dispatch, message validation, and serialization.
+  Logic2Board owns tool schemas, host authority, application results, and the
+  narrow malformed-line response wrapper. Updates require the full spawned
+  server, parity, boundary, and clean-clone suites.
 
 ## Observed evidence
 

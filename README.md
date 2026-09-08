@@ -18,9 +18,42 @@ npm test
 npm run verify:boundary
 ```
 
+## MCP server
+
+The product-neutral M0 MCP server runs over stdio and requires the trusted host
+to supply every filesystem root at process startup:
+
+```sh
+node <logic2board-checkout>/apps/mcp-server/bin/l2b-mcp.mjs --allowed-root <project-root>
+```
+
+An MCP client configuration uses the same command and arguments:
+
+```json
+{
+  "command": "node",
+  "args": [
+    "<logic2board-checkout>/apps/mcp-server/bin/l2b-mcp.mjs",
+    "--allowed-root",
+    "<project-root>"
+  ]
+}
+```
+
+Repeat `--allowed-root <project-root>` only when the host deliberately grants
+another project root. An optional host-owned `--kicad-cli <executable>` selects
+a controlled native CLI. Neither setting is an MCP tool argument: a client or
+model cannot add roots, select processes, access the environment, or escape a
+canonical root. Stdout is reserved for MCP protocol messages; diagnostics use
+stderr.
+
 ## Current status
 
-The Day 7 audit keeps M0 release status blocked. The complete bounded CLI workflow is exercised, but no runnable MCP transport exposes the nine-command M0 surface. The existing MCP-facing mutation seam shares transaction services with the CLI; it is not a server entry point. See [the Day 7 audit](docs/DAY7_M0_RELEASE_AUDIT_2026-09-13.md), [limitation register](docs/M0_LIMITATIONS.md), and [release notes](docs/M0_RELEASE_NOTES.md).
+The runnable MCP gate is implemented and locally verified for exactly the nine
+M0 commands. CLI and MCP now invoke one shared application command service; the
+transport contains only schemas, framing, and error translation. Release-tag
+creation remains conditional on Windows/Ubuntu CI for the exact candidate
+commit; disposable clean-clone verification passes. See [the blocker-closure report](docs/M0_MCP_BLOCKER_CLOSURE_2026-09-08.md), [Day 7 audit](docs/DAY7_M0_RELEASE_AUDIT_2026-09-13.md), [limitation register](docs/M0_LIMITATIONS.md), and [release notes](docs/M0_RELEASE_NOTES.md).
 
 Day 5 added hash-bound, runtime evidence manifests for the Day 4 transaction slice. They record source/output hashes, tool and command provenance, native findings, waivers, semantic diff, and rollback reference; they detect stale committed outputs and remain `insufficient_evidence` for readiness. An optional external-engine seam is advisory-only and harmless when absent. Day 3 design intelligence remains read-only.
 

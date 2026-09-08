@@ -13,8 +13,8 @@ run, or synthetic transaction.
 | Routed connectivity | `unknown` | Tracks, vias, zones, and copper do not move with the footprint. | Routed-connectivity preservation is unsupported. | Deferred routing-aware editing and verification. |
 | General KiCad writing | `blocked` | The byte splice is not a serializer or arbitrary editor. | Never advertise general KiCad write compatibility. | Separate, revision-specific adapters with lossiness proof. |
 | Windows links/junctions | `unknown` | Unelevated Windows returned `EPERM` while creating native symlink/junction fixtures. | Native filesystem evidence is absent even though path policy rejects links. | Run the same tests in a controlled Windows environment with link capability. |
-| MCP transport | `blocked` | No runnable MCP server exposes the nine M0 commands. | M0 definition of done is unmet; no RC tag. | Complete the M0 transport and parity suite before beginning M1. |
-| MCP parity | `provisional` | Preview/apply/rollback share services; only preview equivalence has direct CLI/MCP result comparison. | Do not claim full nine-command parity. | Add read, compatibility, doctor, evidence, apply, and rollback transport tests. |
+| MCP transport | `verified` within M0 scope | The stdio server exposes exactly doctor, compatibility, inspect, maturity, validate, preview, apply, rollback, and evidence. | No tool outside the M0 surface is available. | Re-run spawned-server conformance tests on protocol dependency updates. |
+| MCP authority and parity | `verified` within M0 scope | CLI and MCP share one command service; MCP roots and optional KiCad selection are fixed by the trusted host at startup. | Tool arguments cannot expand roots or process authority. | Preserve this boundary in later transports and model integrations. |
 | File inspection | `provisional` | Readers implement documented subsets; hierarchy, buses, rules, padstacks, and several geometries remain incomplete. | Inspection output must retain unknown/unsupported states. | Add exact revision fixtures and native comparisons. |
 | Schematic connectivity | `unknown` without native export | Direct file parsing does not resolve hierarchy, buses, labels, or power semantics. | No full connectivity claim from schematic text alone. | Use controlled native snapshots and hierarchy-aware reconciliation. |
 | Effective rules and stackup | `unknown` | Project rule inheritance, net classes, stackup inheritance, zone fill, and profile constraints are not evaluated. | No fabrication-candidate claim. | Deferred rule/native project evaluation. |
@@ -25,15 +25,13 @@ run, or synthetic transaction.
 
 ## Deferred backlog
 
-### M0 blockers before any M1 start
+### M0 release control
 
-1. Deliver a runnable, capability-reporting MCP server entry point for the same
-   nine application services.
-2. Add transport-level CLI/MCP parity tests for every command, including exact
-   structured outcomes and authorization boundaries.
-3. Repeat the clean-room workflow and audit; tag only the newly tested commit
-   after CI passes and every M0 gate is verified or explicitly permitted by the
-   release policy.
+The runnable MCP and nine-command shared-service gates are closed by spawned
+server tests. Disposable clean-clone verification passes. An annotated M0 RC
+tag is still conditional on the exact candidate commit passing both CI
+platforms. This does not promote any provisional KiCad, maturity, routing,
+manufacturing, or safety claim.
 
 ### M1 and later (not started)
 

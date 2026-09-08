@@ -8,7 +8,7 @@
 
 **Scope:** M0 only; no M1 work
 
-**Decision:** **blocked — do not tag**
+**Decision:** **M0 blocker closed locally — tag only after exact-commit CI**
 
 The repository started clean on `main`, with `HEAD`, `main`, and
 `origin/main` all at the required commit. The Day 7 change commit is identified
@@ -24,13 +24,12 @@ rolls back, and restores the original SHA-256. That evidence does not promote
 the mutation: the native report contains three violations and one unconnected
 item, so mutation maturity remains `insufficient_evidence`.
 
-M0 cannot be declared complete because there is no runnable MCP server entry
-point exposing and reporting the nine-command M0 surface. The existing
-`runMutationTool` module is a transport-neutral seam for preview, apply, and
-rollback only. It calls the same transaction services as the CLI, but a seam is
-not the required MCP interface. Implementing a protocol transport during the
-release audit would expand beyond a release-blocker correction, so the gate is
-left intact and the release is blocked.
+The focused blocker-closure work adds a runnable stdio MCP entry point exposing
+exactly the nine M0 tools. Spawned-process tests complete initialization, list
+and validate schemas, call every tool, execute the full synthetic transaction
+workflow, reject authority expansion and malformed requests, preserve protocol
+stdout, and close cleanly on EOF. CLI and MCP both call the same application
+command service. See `M0_MCP_BLOCKER_CLOSURE_2026-09-08.md`.
 
 ## Evidence-state vocabulary
 
@@ -63,29 +62,30 @@ execution plan.
 | Emit evidence with inputs, versions, changes, findings, and hashes | `verified` | Runtime manifest includes these fields and is fresh only for the committed output hash. Readiness remains `insufficient_evidence`. |
 | Recover from a committed operation | `verified` | Rollback restores the exact original SHA-256; divergence and recovery-hash failures are rejected. |
 | One supported CLI entry point starts | `verified` | The CLI starts and all nine documented commands have contract coverage. |
-| One supported MCP entry point starts and reports capabilities | `blocked` | No MCP server/transport entry point exists. The three-operation seam is not sufficient. |
+| One supported MCP entry point starts and reports capabilities | `verified` | The actual stdio entry point completes initialize/initialized and lists exactly nine tools. |
 | All nine M0 commands meet documented CLI contracts | `verified` | Day 7 workflow test exercises doctor, compatibility, inspect, maturity, validate, preview, apply, evidence, and rollback. |
-| CLI and MCP call the same application services | `provisional` | Mutation preview/apply/rollback share transaction services and preview parity is tested; read commands, doctor, compatibility, and evidence have no MCP transport coverage. |
-| Core runtime has no product-repository dependency | `verified` | Dependency tree contains the workspace only; boundary scan passes. |
+| CLI and MCP call the same application services | `verified` | Both transports invoke `runM0Command`; spawned MCP and CLI suites exercise all nine contracts. |
+| Core runtime has no product-repository dependency | `verified` | Runtime dependencies are protocol/schema libraries only; boundary scan passes. |
 | Failure cannot silently overwrite valid source | `verified` | Malformed, stale, concurrent, staged, native, replacement, and rollback-divergence paths are tested. |
 | Compatibility states are evidence-based | `provisional` | Exact file revisions have synthetic tests; only native 10.0.3 is observed. Generations 6–9 have no native runtime evidence. |
 | Tests cannot mask failures | `verified` | Native failure remains primary if cleanup also fails; a cleanup-only failure is surfaced. |
 | No credentials or product leakage | `verified` | Secret-pattern and product-boundary scans pass; fixtures are synthetic and product-neutral. |
 | No unexplained fixed paths or legacy scope | `verified` | Runtime discovery embeds no install path. Historical fixed-path and product names occur only in policy/migration evidence. |
 | Runtime artifacts absent from Git | `verified` | No plan, transaction, backup, manifest, DRC report, KiCad local settings, or disposable clone is tracked. Ignore rules cover them. |
-| Dependency and license audit | `verified` | Lockfile has zero external packages; package and repository declare CC0-1.0; npm audit reports zero vulnerabilities. |
+| Dependency and license audit | `verified` | Exact MCP server 2.0.0, MCP core 2.0.0, and Zod 4.5.4 packages are locked; all report MIT; npm audit reports zero vulnerabilities. |
 | Deferred work and limitations explicit | `verified` | Consolidated register and follow-up backlog are linked below. |
 | Candidate tied to exact commit, CI, evidence, and rollback | `provisional` | Exact commit and CI URL are supplied in the delivery record; bounded runtime IDs/paths are intentionally not committed. |
 
-Because one mandatory criterion is `blocked`, the plan's definition-of-done
-rule requires M0 to be reported incomplete. No annotated release-candidate tag
-is permitted by the current release policy.
+No mandatory M0 criterion remains blocked by implementation evidence. The
+documented `m0-rc.1` annotated tag is permitted only after the exact tested
+commit passes both Windows and Ubuntu CI; it is not a production-readiness
+claim.
 
 ## Claim audit
 
 | Claim area | State | Audit result |
 |---|---|---|
-| README current status | `verified` | Updated from Day 5 wording to the Day 7 blocked decision; no readiness claim. |
+| README current status | `verified` | Documents the runnable MCP server, host authority boundary, and conditional RC process; no readiness claim. |
 | Installation | `verified` | `npm ci --ignore-scripts` is authoritative and backed by the tracked lockfile. |
 | File-adapter coverage | `provisional` | Exact revisions are selected and synthetically tested; all file adapters remain subset readers. |
 | Mutation adapter | `provisional` | Only `kicad-pcb-20260206-move-footprint-v1` is enabled. |
@@ -96,7 +96,7 @@ is permitted by the current release policy.
 | General KiCad writing | `blocked` | Explicitly unsupported outside the single revision/operation adapter. |
 | Native Windows link defenses | `unknown` | Policy code rejects links, but symlink/junction creation returned `EPERM` in the unelevated sandbox. |
 | KiCad 6–9 native behavior | `unknown` | No native runtimes were observed. Synthetic format/descriptor evidence is not runtime evidence. |
-| Day 3–6 historical totals | `verified` | Historical reports retain their observed totals; the current Day 7 suite has 65 tests and 35 syntax-checked modules. |
+| Day 3–6 historical totals | `verified` | Historical reports retain their observed totals; blocker closure has 68 tests and 38 syntax-checked modules. |
 
 ## Audit commands
 

@@ -27,6 +27,14 @@ export async function canonicalSource(path, roots) {
   return actual;
 }
 
+export async function canonicalInput(path, roots) {
+  const requested = resolve(path), info = await lstat(requested);
+  if ((!info.isFile() && !info.isDirectory()) || info.isSymbolicLink()) throw new Error("Input must be a regular non-link file or directory");
+  const actual = await realpath(requested);
+  if (!roots.some(root => inside(root, actual))) throw new Error("Input escapes allowed project roots");
+  return actual;
+}
+
 // Creates transaction storage only after proving every existing ancestor is a
 // real directory under the root.  This rejects junction/symlink escape paths.
 export async function transactionPaths(root, source) {
