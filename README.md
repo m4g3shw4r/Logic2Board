@@ -60,6 +60,10 @@ node apps/cli/bin/l2b.mjs chat --root fixtures/kicad/v10 --mock
 ```
 
 See [the M1 local-chat foundation contract](docs/M1_LOCAL_CHAT_FOUNDATION.md).
+An optional, explicit OpenAI Responses adapter is also provisional; it is never
+selected by an environment variable and requires both `--provider openai` and
+`--model <explicit-model-id>`. See [its network, credential, and data-boundary
+contract](docs/M1_OPENAI_PROVIDER.md).
 
 ## Current status
 

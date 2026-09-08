@@ -4,15 +4,20 @@ import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline";
 import { createChatSession, chatTurn } from "../../../packages/chat/src/service.mjs";
 import { createMockProvider } from "../../../packages/model-providers/src/mock-provider.mjs";
+import { createOpenAIProvider } from "../../../packages/model-providers/src/openai-provider.mjs";
 
 function usage() {
-  return ["Usage:","  l2b chat --root <project-root> [--mock] [--json] [--input <request>]","  l2b doctor [--kicad-cli <path>]","  l2b compatibility","  l2b inspect <path> [--json]","  l2b maturity <path> [--json]","  l2b validate <path> [--json]","  l2b preview move_footprint --source <pcb> --reference <ref> --x <mm> --y <mm> --root <project-root>","  l2b apply <plan-id> --root <project-root>","  l2b rollback <transaction-id> --root <project-root>","  l2b evidence <transaction-id> --root <project-root>"].join("\n");
+  return ["Usage:","  l2b chat --root <project-root> [--mock] [--json] [--input <request>]","  l2b chat --root <project-root> --provider openai --model <model-id> [--json] [--input <request>]","  l2b doctor [--kicad-cli <path>]","  l2b compatibility","  l2b inspect <path> [--json]","  l2b maturity <path> [--json]","  l2b validate <path> [--json]","  l2b preview move_footprint --source <pcb> --reference <ref> --x <mm> --y <mm> --root <project-root>","  l2b apply <plan-id> --root <project-root>","  l2b rollback <transaction-id> --root <project-root>","  l2b evidence <transaction-id> --root <project-root>"].join("\n");
 }
 
 function chatUsage() { return "M1 local chat: doctor, compatibility, inspect [path], maturity [path], validate [path], preview <pcb> <ref> <x> <y>; help; exit.\n"; }
 function renderChat(reply, json, emit) {
   if (json) return emit({type:"json",value:reply});
-  if (reply.kind === "conversation") return emit({type:"text",value:"Conversation: "+reply.text+"\n"});
+  if (reply.kind === "conversation") {
+    emit({type:"text",value:"Conversation: "+reply.text+"\n"});
+    if (reply.proposal) { emit({type:"text",value:"Proposed action: "+reply.proposal.tool+" "+JSON.stringify(reply.proposal.arguments)+"\n"}); emit({type:"text",value:"Tool result: "+JSON.stringify(reply.result)+"\n"}); if(reply.citations?.length) emit({type:"text",value:"Evidence/citation: "+JSON.stringify(reply.citations)+"\n"}); }
+    return;
+  }
   if (reply.kind === "proposal") {
     emit({type:"text",value:"Proposed action: "+reply.tool+" "+JSON.stringify(reply.arguments)+"\n"});
     emit({type:"text",value:"Tool result: "+JSON.stringify(reply.result)+"\n"});
@@ -26,6 +31,13 @@ export async function runChatCli(argv, { emit = () => {}, provider = createMockP
   const rootIndex=argv.indexOf("--root"), root=rootIndex < 0 ? null : argv[rootIndex+1];
   const json=argv.includes("--json"), inputIndex=argv.indexOf("--input"), supplied=inputIndex < 0 ? null : argv[inputIndex+1];
   if (!root) { emit({type:"error",value:"l2b chat requires an explicit --root <project-root>\n"}); return {exitCode:2}; }
+  const providerIndex=argv.indexOf("--provider"), selected=providerIndex < 0 ? null : argv[providerIndex+1], modelIndex=argv.indexOf("--model"), model=modelIndex < 0 ? null : argv[modelIndex+1];
+  if (selected && selected !== "openai") { emit({type:"error",value:"Only --provider openai is available; mock is local and default.\n"}); return {exitCode:2}; }
+  if (selected === "openai") {
+    if (!model || model.startsWith("--")) { emit({type:"error",value:"--provider openai requires an explicit --model <model-id>\n"}); return {exitCode:2}; }
+    try { provider=createOpenAIProvider({model}); } catch(error) { emit({type:"error",value:"Chat startup refused: "+error.message+"\n"}); return {exitCode:2}; }
+    if (!json) emit({type:"text",value:"Network-backed OpenAI session selected. It may send conversation text, a fixed developer instruction, six local tool schemas, and bounded redacted local results. No project files, credentials, environment values, or absolute paths are sent. API usage may incur charges.\n"});
+  }
   let session; try { session=await createChatSession({root,provider}); } catch(error) { emit({type:"error",value:"Chat startup refused: "+error.message+"\n"}); return {exitCode:2}; }
   if (!json) emit({type:"text",value:"Logic2Board M1 local-chat foundation — read-only except preview runtime plans and local session history.\nAuthorized root: "+session.root+"\n"+chatUsage()});
   const turn=async line => { if (["exit","quit"].includes(line.trim().toLowerCase())) return false; if (line.trim().toLowerCase()==="help") { emit({type:"text",value:chatUsage()}); return true; } if (line.trim().toLowerCase()==="status") { emit({type:json?"json":"text",value:json?{sessionId:session.id,authorizedRoot:session.root}:"Status: authorized root is frozen for this session.\n"}); return true; } renderChat(await chatTurn(session,line),json,emit); return true; };
