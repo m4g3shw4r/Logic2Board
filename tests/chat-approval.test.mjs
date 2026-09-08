@@ -98,12 +98,77 @@ test("cancellation, expiry, session/root/provider changes, ANSI, and multiline i
     session=await sessionFor(first.root); shown=await preview(session); id=shown.approvalSummary.exactPlanId; assert.equal((await handleLocalHumanInput(session,"\u001b[31m/apply "+id)).status,"rejected");
     session=await sessionFor(first.root,{clock,authorizationTimeoutMs:5}); shown=await preview(session); id=shown.approvalSummary.exactPlanId; now+=10; assert.equal((await handleLocalHumanInput(session,"/apply "+id)).status,"rejected"); assert.deepEqual(await readFile(first.source),first.original);
     session=await sessionFor(first.root); shown=await preview(session); await cancelPendingAuthorizations(session,"test_cancel"); assert.equal((await handleLocalHumanInput(session,"/apply "+shown.approvalSummary.exactPlanId)).status,"rejected");
-    for (const changed of [{...session,id:"different"},{...session,root:second.root},{...session,provider:createMockProvider({responses:[]})}]) {
-      const fresh=await sessionFor(first.root), plan=await preview(fresh), clone={...fresh,...changed,control:fresh.control};
-      assert.equal((await handleLocalHumanInput(clone,"/apply "+plan.approvalSummary.exactPlanId)).status,"rejected");
-    }
     assert.deepEqual(await readFile(first.source),first.original);
   } finally { await rm(first.root,{recursive:true,force:true}); await rm(second.root,{recursive:true,force:true}); }
+});
+
+test("each frozen boundary is isolated before an exact pending plan is rejected", async () => {
+  const first=await project(), second=await project("l2b-approval-boundary-isolated-");
+  try {
+    const cases=[
+      ["session identity", session=>({...session,id:"different"})],
+      ["canonical root", session=>({...session,root:second.root})],
+      ["provider object identity", session=>({...session,provider:createMockProvider()})],
+      ["provider ID", session=>{ session.control.providerId="other-provider"; return session; }],
+      ["model ID", session=>{ session.control.modelId="other-model"; return session; }]
+    ];
+    for (const [name,change] of cases) {
+      let calls=0; const base=createMockProvider(), provider={...base,propose:async args=>{calls++; return base.propose(args);}};
+      const session=await createChatSession({root:first.root,provider}), shown=await preview(session), changed=change(session);
+      const rejected=await handleLocalHumanInput(changed,"/apply "+shown.approvalSummary.exactPlanId);
+      assert.equal(rejected.status,"rejected",name); assert.equal(changed.control.pendingPlans.size,0,name); assert.equal(calls,1,name);
+      assert.deepEqual(await readFile(first.source),first.original,name);
+    }
+  } finally { await rm(first.root,{recursive:true,force:true}); await rm(second.root,{recursive:true,force:true}); }
+});
+
+test("adversarial local-control syntax is rejected locally and cancels pending authority", async () => {
+  const {root,source,original}=await project();
+  try {
+    for (const form of ["/applyx %ID%","/apply/ %ID%","/apply %ID% extra"," /apply %ID%","/apply\t%ID%","/apply  %ID%","/apply %ID%\r","/apply %ID%\u0000","/apply %ID%\u001b[31m","\uff0fapply %ID%","/APPLY %ID%","/apply l2b1.fake."+"a".repeat(63)+"\uff41"]) {
+      const session=await sessionFor(root), shown=await preview(session), input=form.replace("%ID%",shown.approvalSummary.exactPlanId);
+      const reply=await handleLocalHumanInput(session,input);
+      assert.equal(reply.status,"rejected",form); assert.equal(session.control.pendingPlans.size,0,form);
+    }
+    assert.deepEqual(await readFile(source),original);
+  } finally { await rm(root,{recursive:true,force:true}); }
+});
+
+test("bracketed paste state spans chunk partitions and never authorizes privileged input", async () => {
+  const partitions=[
+    chunks=>[chunks.join("")], chunks=>chunks,
+    ()=>["\u001b[2","00~preview pair.kicad_pcb R1 12 13\n/apply fake\n/evidence fake\n/rollback fake\n/confirm rollback fake\n/cancel\n\u001b[20","1~"],
+    ()=>["\u001b[200~\n/apply fake\n/evidence fake\n/rollback fake\n/confirm rollback fake\n/cancel\n","\u001b[201~"],
+    ()=>["\u001b[200~preview pair.kicad_pcb R1 12 13\r\n/apply fake\r\n/evidence fake\r\n/rollback fake\r\n/confirm rollback fake\r\n/cancel\r\n","\u001b[201~"]
+  ];
+  for (const partition of partitions) {
+    const {root,source,original}=await project();
+    try {
+      const chunks=partition(["\u001b[200~","preview pair.kicad_pcb R1 12 13\n","/apply fake\n","/evidence fake\n","/rollback fake\n","/confirm rollback fake\n","/cancel\n","\u001b[201~"]), emitted=[];
+      await runChatCli(["--root",root],{stdin:Readable.from(chunks),trustedInput:true,emit:item=>emitted.push(item)});
+      assert.equal(emitted.some(item=>item.value?.status === "applied"),false); assert.deepEqual(await readFile(source),original);
+    } finally { await rm(root,{recursive:true,force:true}); }
+  }
+});
+
+test("apply and rollback expiry plus explicit cancellation leave distinct local audit outcomes", async () => {
+  const {root,source,original}=await project();
+  try {
+    let now=Date.parse("2026-09-08T00:00:00.000Z"); const clock=()=>new Date(now).toISOString();
+    const session=await sessionFor(root,{clock,authorizationTimeoutMs:5});
+    let shown=await preview(session), id=shown.approvalSummary.exactPlanId;
+    assert.equal((await handleLocalHumanInput(session,"/cancel")).status,"cancelled");
+    shown=await preview(session); id=shown.approvalSummary.exactPlanId; now+=10;
+    assert.equal((await handleLocalHumanInput(session,"/apply "+id)).status,"rejected");
+    now+=1; shown=await preview(session); const applied=await handleLocalHumanInput(session,"/apply "+shown.approvalSummary.exactPlanId), transactionId=applied.transaction.transactionId;
+    assert.equal((await handleLocalHumanInput(session,"/rollback "+transactionId)).status,"confirmation_required");
+    assert.equal((await handleLocalHumanInput(session,"/cancel")).status,"cancelled");
+    assert.equal((await handleLocalHumanInput(session,"/rollback "+transactionId)).status,"confirmation_required"); now+=10;
+    assert.equal((await handleLocalHumanInput(session,"/confirm rollback "+transactionId)).status,"rejected");
+    const decisions=(await verifyAuthorizationRecords(session.authorizationFile,root,session.id)).map(record=>record.decision);
+    for (const decision of ["cancelled","expired","requested","confirmed","applied"]) assert.ok(decisions.includes(decision),decision);
+    assert.notDeepEqual(await readFile(source),original);
+  } finally { await rm(root,{recursive:true,force:true}); }
 });
 
 test("rollback confirmation rejects external modification and cannot be replayed", async () => {

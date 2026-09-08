@@ -23,6 +23,7 @@ const privilegedIdentifierGlobal = /(?:l2b1\.[A-Za-z0-9_-]+\.[a-f0-9]{64}|\b[a-f
 const naturalAuthorization = /^(?:apply it|yes|continue|i approve|approved|confirm|do it)[.!]?$/i;
 const controlBytes = /[\u0000-\u001f\u007f-\u009f]/;
 const ansi = /[\u001b\u009b](?:\[[0-?]*[ -\/]*[@-~]|\][^\u0007]*(?:\u0007|\u001b\\)|[@-_])/g;
+const slashLookalike = /[\u002f\u2044\u2215\uff0f]/;
 
 export function sanitizeUntrustedTerminalText(value) {
   return String(value ?? "").replace(ansi, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, "�");
@@ -181,6 +182,12 @@ export async function cancelPendingAuthorizations(session, reason="cancelled") {
 export async function handleLocalHumanInput(session, input, { trusted = true, timeoutMs = 1000 } = {}) {
   if (typeof input !== "string") return proposalError("Local input must be one text line.");
   const trimmed=input.trim();
+  // Slash lookalikes are not conversation: treating them as provider input
+  // would make malformed local-control attempts a remote data path.
+  if (slashLookalike.test(trimmed) && !trimmed.startsWith("/")) {
+    await cancelPendingAuthorizations(session,"malformed_input");
+    return rejectControl(session,"control",null,"Malformed local control syntax was rejected; pending authorization was cancelled.");
+  }
   if (!trimmed.startsWith("/")) {
     if (controlBytes.test(input) || naturalAuthorization.test(trimmed) || privilegedIdentifier.test(input)) {
       await cancelPendingAuthorizations(session,"malformed_or_untrusted_authorization");
@@ -217,7 +224,7 @@ export async function handleLocalHumanInput(session, input, { trusted = true, ti
     const executed=await runM0Command("evidence",{transactionId:id},{allowedRoots:[session.root]});
     if (executed.output.outcome !== "pass") { await authorizationEvent(session,{operation:"evidence",identifier:id,decision:"failed",result:executed.output.outcome}); return {kind:"control",trusted:true,operation:"evidence",status:"failed",message:executed.output.message}; }
     const manifest=executed.output.manifest;
-    await authorizationEvent(session,{operation:"evidence",identifier:id,decision:"confirmed",result:"evidence_emitted",beforeHash:manifest.sources[0].sha256,afterHash:manifest.outputs[0].sha256,evidenceReferences:[manifest.manifestHash]});
+    await authorizationEvent(session,{operation:"evidence",identifier:id,decision:"evidence_emitted",result:"evidence_emitted",beforeHash:manifest.sources[0].sha256,afterHash:manifest.outputs[0].sha256,evidenceReferences:[manifest.manifestHash]});
     return {kind:"control",trusted:true,operation:"evidence",status:"pass",transactionId:id,manifestHash:manifest.manifestHash,integrity:"valid",freshness:executed.output.freshness,readiness:manifest.readiness,findings:manifest.findings,validation:manifest.validation,limitations:manifest.limitations};
   }
   if (command === "/rollback") {

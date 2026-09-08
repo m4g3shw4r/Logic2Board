@@ -46,6 +46,19 @@ control-sequence input never authorize a privileged operation. Non-interactive
 authorization remains unsupported because this slice has no separately
 authenticated human-input mechanism.
 
+## Terminal paste contract
+
+Interactive protection is defined for a terminal that implements bracketed
+paste: the terminal supplies `ESC [ 200 ~` before pasted bytes and `ESC [ 201
+~` after them. The local stream adapter keeps this state across arbitrary byte
+chunks, discards the complete marked paste, and cancels pending apply or
+rollback authorization. It also rejects a marked paste whose end marker is
+missing at EOF. This is deliberately not a claim that raw stream chunking can
+identify every unbracketed paste: a sequence of unmarked bytes is
+indistinguishable from the same separately typed lines. Such input never gains
+authority by timing or chunk boundaries; only a single exact trusted command
+delivered by the interactive terminal path can be considered.
+
 There is no “last,” “all,” prefix, checksum-only, fuzzy, truncated, or implicit
 selection. Natural language such as “yes,” “continue,” “apply it,” or “I
 approve” is rejected locally and is not sent to a provider. A mismatched ID or
@@ -105,7 +118,7 @@ authorization events use a separate `l2b-local-authorization-v1` JSONL file in
 the existing ignored `<root>/.l2b/sessions/` runtime area. Complete append
 snapshots are atomically replaced. Records distinguish `requested`,
 `confirmed`, `cancelled`, `expired`, `rejected`, `applied`, `failed`, and
-`rolled_back`, and include timestamp, session/root identities, operation,
+`rolled_back`, and `evidence_emitted`; they include timestamp, session/root identities, operation,
 subject checksum, relative source, hashes, result, and evidence-manifest hash
 when available. They omit privileged command text, exact plan/transaction IDs,
 absolute machine paths, credentials, API keys, recovery bytes, backup paths,

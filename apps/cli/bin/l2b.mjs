@@ -11,17 +11,45 @@ function usage() {
 
 function chatUsage() { return "M1 local chat: doctor, compatibility, inspect [path], maturity [path], validate [path], preview <pcb> <ref> <x> <y>.\nTrusted local controls: /pending; /apply <exact-plan-id>; /evidence <exact-transaction-id>; /rollback <exact-transaction-id>; /confirm rollback <exact-transaction-id>; /cancel; /help. Bare help, status, and exit stay local.\n"; }
 const oneLine = value => sanitizeUntrustedTerminalText(JSON.stringify(value));
-async function* localInputLines(input) {
-  let buffered="";
+// The terminal enables bracketed paste itself; the stream adapter treats its
+// start/end delimiters as an untrusted paste region even when either delimiter
+// is split across arbitrary stream chunks.  Unbracketed byte streams cannot
+// distinguish a paste from separately typed lines, so callers must not claim
+// that chunking alone authenticates a human command.
+export async function* localInputLines(input) {
+  let buffered="", line="", inPaste=false;
+  const start="\u001b[200~", end="\u001b[201~";
+  const emitLines=async function* (text, ambiguous=false) {
+    const breaks=[...text.matchAll(/\r\n|\r|\n/g)]; let offset=0;
+    for (const match of breaks) { yield {line:line+text.slice(offset,match.index),ambiguous}; line=""; offset=match.index+match[0].length; }
+    line+=text.slice(offset);
+  };
   for await (const chunk of input) {
-    const text=String(chunk), combined=buffered+text, breaks=[...combined.matchAll(/\r\n|\r|\n/g)];
-    const tail=breaks.length ? combined.slice(breaks.at(-1).index+breaks.at(-1)[0].length) : combined;
-    const ambiguous=breaks.length > 1 || (breaks.length === 1 && tail.length > 0) || /\u001b\[20[01]~/.test(combined);
-    let start=0;
-    for (const match of breaks) { yield {line:combined.slice(start,match.index),ambiguous}; start=match.index+match[0].length; }
-    buffered=combined.slice(start);
+    const received=String(chunk);
+    if (!inPaste && !buffered && ((received.match(/\r\n|\r|\n/g) ?? []).length > 1 || /\r\n|\r|\n/.test(received) && !/(?:\r\n|\r|\n)$/.test(received))) {
+      yield {line:"",ambiguous:true}; continue;
+    }
+    buffered+=received;
+    while (buffered) {
+      if (inPaste) {
+        const close=buffered.indexOf(end);
+        if (close < 0) { buffered=buffered.slice(-Math.max(0,end.length-1)); break; }
+        buffered=buffered.slice(close+end.length); inPaste=false; line="";
+        yield {line:"",ambiguous:true};
+        continue;
+      }
+      const open=buffered.indexOf(start);
+      const safe=open < 0 ? Math.max(0,buffered.length-(start.length-1)) : open;
+      const text=buffered.slice(0,safe);
+      buffered=buffered.slice(safe);
+      if (text) for await (const entry of emitLines(text,false)) yield entry;
+      if (open < 0) break;
+      buffered=buffered.slice(start.length); inPaste=true; line="";
+    }
   }
-  if (buffered) yield {line:buffered,ambiguous:false};
+  if (inPaste) { yield {line:"",ambiguous:true}; return; }
+  if (buffered) for await (const entry of emitLines(buffered,false)) yield entry;
+  if (line) yield {line,ambiguous:false};
 }
 function renderChat(reply, json, emit) {
   if (json) return emit({type:"json",value:reply});
