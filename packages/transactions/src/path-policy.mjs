@@ -52,3 +52,17 @@ export async function transactionPaths(root, source) {
   }
   return { storage: actualStorage, plans: resolve(actualStorage, "plans"), staging: resolve(actualStorage, "staging"), transactions: resolve(actualStorage, "transactions"), evidence: resolve(actualStorage, "evidence") };
 }
+
+// Runtime-only chat records use the same containment rules as transactions but
+// do not create plans, staging, transaction, or evidence directories.
+export async function sessionPaths(root) {
+  const storage = resolve(root, ".l2b"), sessions = resolve(storage, "sessions");
+  if (!inside(root, storage) || !inside(storage, sessions)) throw new Error("Invalid session storage path");
+  for (const path of [storage, sessions]) {
+    try { const info = await lstat(path); if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("Session storage is a link or non-directory"); }
+    catch (error) { if (error.code !== "ENOENT") throw error; await mkdir(path, { recursive:true }); }
+  }
+  const actualStorage=await realpath(storage), actualSessions=await realpath(sessions);
+  if (!inside(root,actualStorage) || !inside(actualStorage,actualSessions)) throw new Error("Session storage escapes project root");
+  return actualSessions;
+}

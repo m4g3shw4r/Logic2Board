@@ -47,6 +47,20 @@ model cannot add roots, select processes, access the environment, or escape a
 canonical root. Stdout is reserved for MCP protocol messages; diagnostics use
 stderr.
 
+## M1 local-chat foundation
+
+The provisional first M1 slice is a local, read-only terminal REPL over six
+existing services: `doctor`, `compatibility`, `inspect`, `maturity`, `validate`,
+and `preview`. It requires and freezes one explicit project root; it does not
+expose apply, rollback, shell/process access, network access, or broad KiCad
+mutation. The built-in deterministic mock provider is local and offline:
+
+```sh
+node apps/cli/bin/l2b.mjs chat --root fixtures/kicad/v10 --mock
+```
+
+See [the M1 local-chat foundation contract](docs/M1_LOCAL_CHAT_FOUNDATION.md).
+
 ## Current status
 
 The runnable MCP gate is implemented and locally verified for exactly the nine

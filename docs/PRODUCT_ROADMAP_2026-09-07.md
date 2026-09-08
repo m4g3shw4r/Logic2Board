@@ -163,7 +163,7 @@ M0 remains the current one-week universal KiCad foundation. Its scope and safety
 | Milestone | Outcome |
 |---|---|
 | M0 | Universal KiCad foundation: discovery, IR, inspection, maturity, bounded transaction, native validation, evidence, rollback, CLI and MCP service parity |
-| M1 | Local terminal chatbot: project sessions, capability-scoped tools, local history, model-provider adapters, approval UX, citations and evidence display |
+| M1 | Local terminal chatbot: project sessions, capability-scoped tools, local history, model-provider adapters, approval UX, citations and evidence display. **Foundation started:** a provisional read-only six-tool REPL with a deterministic local mock; approval UX, real providers, and later M1 scope remain unimplemented. |
 | M2 | Electrical knowledge kernel: units, equations, tolerances, knowledge schema, rule engine, source manifests, provenance and core evaluation harness |
 | M3 | Developer Knowledge Studio: local file import, extraction quarantine, review, contradiction handling, retrieval indexes, pack compilation and optional model-adapter training |
 | M4 | Controlled schematic authoring and circuit synthesis, with experimental SKiDL, atopile and tscircuit import/export adapters |
@@ -199,4 +199,3 @@ A production release requires all existing M0 controls plus:
 5. Implement M3 using user-supplied local files and a quarantined review workflow.
 6. Expand EDA adapters milestone by milestone according to readiness and measurable benefit.
 7. Build the selected expert knowledge edition only through reproducible manifests, evaluations, and record-level review.
-

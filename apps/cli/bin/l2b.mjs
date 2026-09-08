@@ -1,9 +1,39 @@
 #!/usr/bin/env node
 import { runM0Command } from "../../../packages/core/src/command-service.mjs";
 import { pathToFileURL } from "node:url";
+import { createInterface } from "node:readline";
+import { createChatSession, chatTurn } from "../../../packages/chat/src/service.mjs";
+import { createMockProvider } from "../../../packages/model-providers/src/mock-provider.mjs";
 
 function usage() {
-  return ["Usage:","  l2b doctor [--kicad-cli <path>]","  l2b compatibility","  l2b inspect <path> [--json]","  l2b maturity <path> [--json]","  l2b validate <path> [--json]","  l2b preview move_footprint --source <pcb> --reference <ref> --x <mm> --y <mm> --root <project-root>","  l2b apply <plan-id> --root <project-root>","  l2b rollback <transaction-id> --root <project-root>","  l2b evidence <transaction-id> --root <project-root>"].join("\n");
+  return ["Usage:","  l2b chat --root <project-root> [--mock] [--json] [--input <request>]","  l2b doctor [--kicad-cli <path>]","  l2b compatibility","  l2b inspect <path> [--json]","  l2b maturity <path> [--json]","  l2b validate <path> [--json]","  l2b preview move_footprint --source <pcb> --reference <ref> --x <mm> --y <mm> --root <project-root>","  l2b apply <plan-id> --root <project-root>","  l2b rollback <transaction-id> --root <project-root>","  l2b evidence <transaction-id> --root <project-root>"].join("\n");
+}
+
+function chatUsage() { return "M1 local chat: doctor, compatibility, inspect [path], maturity [path], validate [path], preview <pcb> <ref> <x> <y>; help; exit.\n"; }
+function renderChat(reply, json, emit) {
+  if (json) return emit({type:"json",value:reply});
+  if (reply.kind === "conversation") return emit({type:"text",value:"Conversation: "+reply.text+"\n"});
+  if (reply.kind === "proposal") {
+    emit({type:"text",value:"Proposed action: "+reply.tool+" "+JSON.stringify(reply.arguments)+"\n"});
+    emit({type:"text",value:"Tool result: "+JSON.stringify(reply.result)+"\n"});
+    if (reply.citations?.length) emit({type:"text",value:"Evidence/citation: "+JSON.stringify(reply.citations)+"\n"});
+    return;
+  }
+  emit({type:"text",value:"Limitation/refusal: "+JSON.stringify(reply.result)+"\n"});
+}
+
+export async function runChatCli(argv, { emit = () => {}, provider = createMockProvider(), stdin = process.stdin } = {}) {
+  const rootIndex=argv.indexOf("--root"), root=rootIndex < 0 ? null : argv[rootIndex+1];
+  const json=argv.includes("--json"), inputIndex=argv.indexOf("--input"), supplied=inputIndex < 0 ? null : argv[inputIndex+1];
+  if (!root) { emit({type:"error",value:"l2b chat requires an explicit --root <project-root>\n"}); return {exitCode:2}; }
+  let session; try { session=await createChatSession({root,provider}); } catch(error) { emit({type:"error",value:"Chat startup refused: "+error.message+"\n"}); return {exitCode:2}; }
+  if (!json) emit({type:"text",value:"Logic2Board M1 local-chat foundation — read-only except preview runtime plans and local session history.\nAuthorized root: "+session.root+"\n"+chatUsage()});
+  const turn=async line => { if (["exit","quit"].includes(line.trim().toLowerCase())) return false; if (line.trim().toLowerCase()==="help") { emit({type:"text",value:chatUsage()}); return true; } if (line.trim().toLowerCase()==="status") { emit({type:json?"json":"text",value:json?{sessionId:session.id,authorizedRoot:session.root}:"Status: authorized root is frozen for this session.\n"}); return true; } renderChat(await chatTurn(session,line),json,emit); return true; };
+  if (supplied !== null) { await turn(supplied); return {exitCode:0,sessionId:session.id}; }
+  const readline=createInterface({input:stdin,terminal:false});
+  for await (const line of readline) if (!await turn(line)) break;
+  if (!json) emit({type:"text",value:"Chat session ended cleanly.\n"});
+  return {exitCode:0,sessionId:session.id};
 }
 
 export async function runCli(argv, { emit = () => {} } = {}) {
@@ -13,6 +43,7 @@ export async function runCli(argv, { emit = () => {} } = {}) {
   if (!command || ["--help", "-h"].includes(command)) {
     emit({ type:"text", value:usage()+"\n" }); return { exitCode:command ? 0 : 1 };
   }
+  if (command === "chat") return runChatCli(argumentsList, {emit});
   let input = {}, context = {};
   if (["inspect", "maturity", "validate"].includes(command)) {
     const paths = argumentsList.filter(arg => arg !== "--json");
