@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { canonicalRoots, canonicalSource, transactionPaths } from "../../transactions/src/path-policy.mjs";
+import { readTransactionRecord } from "../../transactions/src/service.mjs";
 
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
@@ -42,16 +42,8 @@ export function verifyEvidenceFreshness(manifest, { currentOutputHash } = {}) {
 }
 
 export async function emitTransactionEvidence(transactionId, { allowedRoots, clock = () => new Date().toISOString() } = {}) {
-  const roots = await canonicalRoots(allowedRoots);
-  let transaction, paths;
-  for (const root of roots) {
-    const candidate = await transactionPaths(root, join(root, "placeholder"));
-    try { transaction = JSON.parse(await readFile(join(candidate.transactions, transactionId + ".json"), "utf8")); paths = candidate; break; }
-    catch (error) { if (error.code !== "ENOENT") throw error; }
-  }
-  if (!transaction || !paths || transaction.transactionId !== transactionId) throw new Error("Transaction record is unavailable in allowed roots");
-  const source = await canonicalSource(transaction.sourcePath, roots);
-  const manifest = createEvidenceManifest(transaction, { createdAt:clock(), currentSourceHash:hash(await readFile(source)) });
+  const { transaction, paths, sourcePath } = await readTransactionRecord(transactionId, { allowedRoots });
+  const manifest = createEvidenceManifest(transaction, { createdAt:clock(), currentSourceHash:hash(await readFile(sourcePath)) });
   const destination = join(paths.evidence, transactionId + ".json");
   await writeFile(destination, stable(manifest), { encoding:"utf8", flag:"wx" });
   return { outcome:"pass", manifest, location:destination, freshness:{ state:"fresh" } };

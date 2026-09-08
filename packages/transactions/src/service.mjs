@@ -1,6 +1,6 @@
 import { readFile, writeFile, rename, unlink, lstat } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
-import { join, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 import { parseSExpression, children, child, atoms, numeric } from "../../kicad-file-adapter/src/sexpr.mjs";
 import { readNative } from "../../kicad-file-adapter/src/read.mjs";
 import { selectMutationAdapter } from "../../kicad-file-adapter/src/registry.mjs";
@@ -68,6 +68,54 @@ function planFromIdentifier(identifier) {
   // The self-contained authorization token lets a later CLI process rehydrate
   // the exact immutable content without preview writing into a project.
   return plan;
+}
+
+async function loadTransaction(transactionId, roots) {
+  if (typeof transactionId !== "string" || !/^[a-f0-9]{64}$/.test(transactionId)) throw new Error("Malformed transaction ID");
+  let paths, transaction;
+  for (const root of roots) {
+    const candidate = await transactionPaths(root, join(root, "placeholder"));
+    try {
+      transaction = JSON.parse(await readFile(join(candidate.transactions, transactionId + ".json"), "utf8"));
+      paths = candidate;
+      break;
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+  }
+  if (!transaction || !paths) throw new Error("Transaction record is unavailable in allowed roots");
+  if (transaction.schemaVersion !== "l2b.transaction.v1" || transaction.transactionId !== transactionId) throw new Error("Malformed transaction record");
+  if (sha256(Buffer.from(transaction.planId + transaction.afterHash + transaction.backup)) !== transactionId) throw new Error("Transaction record integrity check failed");
+  const plan = planFromIdentifier(transaction.planId);
+  validatePlan(plan);
+  if (plan.sources[0].path !== transaction.sourcePath || plan.sources[0].sha256 !== transaction.beforeHash) throw new Error("Transaction source does not match its immutable plan");
+  const sourcePath = await canonicalSource(transaction.sourcePath, roots);
+  return { transaction, paths, sourcePath, root:rootFor(roots, sourcePath) };
+}
+
+export async function readTransactionRecord(transactionId, { allowedRoots } = {}) {
+  return loadTransaction(transactionId, await canonicalRoots(allowedRoots));
+}
+
+export async function describeTransaction(transactionId, { allowedRoots } = {}) {
+  const loaded = await readTransactionRecord(transactionId, { allowedRoots });
+  const current = await sourceSnapshot(loaded.sourcePath);
+  let recoveryAvailable = false;
+  try {
+    const info = await lstat(loaded.transaction.backup);
+    recoveryAvailable = info.isFile() && !info.isSymbolicLink() && sha256(await readFile(loaded.transaction.backup)) === loaded.transaction.beforeHash;
+  } catch {}
+  const currentState = current.hash === loaded.transaction.afterHash ? "applied_current" : current.hash === loaded.transaction.beforeHash ? "already_rolled_back" : "externally_modified";
+  return {
+    transactionId,
+    operation:loaded.transaction.operation,
+    sourcePath:relative(loaded.root, loaded.sourcePath),
+    beforeHash:loaded.transaction.beforeHash,
+    afterHash:loaded.transaction.afterHash,
+    currentHash:current.hash,
+    currentState,
+    recoveryAvailable,
+    rollbackEligible:currentState === "applied_current" && recoveryAvailable,
+    effect:"Restore the exact pre-transaction bytes and SHA-256; no later source state will be overwritten."
+  };
 }
 
 export async function previewMutation(intent, { allowedRoots, clock = () => new Date().toISOString() } = {}) {
@@ -144,14 +192,8 @@ export async function applyMutation(planOrId, { allowedRoots, hooks = {}, native
 export async function rollbackMutation(transactionId, { allowedRoots } = {}) {
   try {
     const roots = await canonicalRoots(allowedRoots);
-    let paths, transaction;
-    for (const root of roots) {
-      const candidate = await transactionPaths(root, join(root, "placeholder"));
-      try { transaction = JSON.parse(await readFile(join(candidate.transactions, transactionId + ".json"), "utf8")); paths = candidate; break; } catch (error) { if (error.code !== "ENOENT") throw error; }
-    }
-    if (!transaction || !paths) throw new Error("Transaction record is unavailable in allowed roots");
-    if (transaction.schemaVersion !== "l2b.transaction.v1" || transaction.transactionId !== transactionId) throw new Error("Malformed transaction record");
-    const sourcePath = await canonicalSource(transaction.sourcePath, roots), current = await sourceSnapshot(sourcePath);
+    const { transaction, paths, sourcePath } = await loadTransaction(transactionId, roots), current = await sourceSnapshot(sourcePath);
+    if (current.hash === transaction.beforeHash) throw new Error("Rollback rejected: transaction is already rolled back");
     if (current.hash !== transaction.afterHash) throw new Error("Rollback rejected: source diverged after transaction");
     const backupInfo = await lstat(transaction.backup); if (!backupInfo.isFile() || backupInfo.isSymbolicLink()) throw new Error("Rollback recovery data is unavailable");
     const original = await readFile(transaction.backup); if (sha256(original) !== transaction.beforeHash) throw new Error("Rollback recovery hash mismatch");

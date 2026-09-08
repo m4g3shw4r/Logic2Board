@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { runM0Command } from "../../../packages/core/src/command-service.mjs";
 import { pathToFileURL } from "node:url";
-import { createInterface } from "node:readline";
-import { createChatSession, chatTurn } from "../../../packages/chat/src/service.mjs";
+import { cancelPendingAuthorizations, createChatSession, handleLocalHumanInput, sanitizeUntrustedTerminalText } from "../../../packages/chat/src/service.mjs";
 import { createMockProvider } from "../../../packages/model-providers/src/mock-provider.mjs";
 import { createOpenAIProvider } from "../../../packages/model-providers/src/openai-provider.mjs";
 
@@ -10,24 +9,43 @@ function usage() {
   return ["Usage:","  l2b chat --root <project-root> [--mock] [--json] [--input <request>]","  l2b chat --root <project-root> --provider openai --model <model-id> [--json] [--input <request>]","  l2b doctor [--kicad-cli <path>]","  l2b compatibility","  l2b inspect <path> [--json]","  l2b maturity <path> [--json]","  l2b validate <path> [--json]","  l2b preview move_footprint --source <pcb> --reference <ref> --x <mm> --y <mm> --root <project-root>","  l2b apply <plan-id> --root <project-root>","  l2b rollback <transaction-id> --root <project-root>","  l2b evidence <transaction-id> --root <project-root>"].join("\n");
 }
 
-function chatUsage() { return "M1 local chat: doctor, compatibility, inspect [path], maturity [path], validate [path], preview <pcb> <ref> <x> <y>; help; exit.\n"; }
+function chatUsage() { return "M1 local chat: doctor, compatibility, inspect [path], maturity [path], validate [path], preview <pcb> <ref> <x> <y>.\nTrusted local controls: /pending; /apply <exact-plan-id>; /evidence <exact-transaction-id>; /rollback <exact-transaction-id>; /confirm rollback <exact-transaction-id>; /cancel; /help. Bare help, status, and exit stay local.\n"; }
+const oneLine = value => sanitizeUntrustedTerminalText(JSON.stringify(value));
+async function* localInputLines(input) {
+  let buffered="";
+  for await (const chunk of input) {
+    const text=String(chunk), combined=buffered+text, breaks=[...combined.matchAll(/\r\n|\r|\n/g)];
+    const tail=breaks.length ? combined.slice(breaks.at(-1).index+breaks.at(-1)[0].length) : combined;
+    const ambiguous=breaks.length > 1 || (breaks.length === 1 && tail.length > 0) || /\u001b\[20[01]~/.test(combined);
+    let start=0;
+    for (const match of breaks) { yield {line:combined.slice(start,match.index),ambiguous}; start=match.index+match[0].length; }
+    buffered=combined.slice(start);
+  }
+  if (buffered) yield {line:buffered,ambiguous:false};
+}
 function renderChat(reply, json, emit) {
   if (json) return emit({type:"json",value:reply});
+  if (reply.kind === "control") {
+    emit({type:"text",value:"\n╔═ TRUSTED LOCAL CONTROL ═╗\n"+oneLine(reply)+"\n╚═ END TRUSTED CONTROL ═╝\n"});
+    return;
+  }
   if (reply.kind === "conversation") {
-    emit({type:"text",value:"Conversation: "+reply.text+"\n"});
-    if (reply.proposal) { emit({type:"text",value:"Proposed action: "+reply.proposal.tool+" "+JSON.stringify(reply.proposal.arguments)+"\n"}); emit({type:"text",value:"Tool result: "+JSON.stringify(reply.result)+"\n"}); if(reply.citations?.length) emit({type:"text",value:"Evidence/citation: "+JSON.stringify(reply.citations)+"\n"}); }
+    for (const line of sanitizeUntrustedTerminalText(reply.text).split("\n")) emit({type:"text",value:"[UNTRUSTED PROVIDER] "+line+"\n"});
+    if (reply.proposal) { emit({type:"text",value:"Proposed action: "+reply.proposal.tool+" [LOCAL TOOL] "+oneLine(reply.proposal.arguments)+"\n"}); emit({type:"text",value:"[LOCAL TOOL RESULT] "+oneLine(reply.result)+"\n"}); if(reply.citations?.length) emit({type:"text",value:"[LOCAL EVIDENCE/CITATION] "+oneLine(reply.citations)+"\n"}); }
+    if (reply.approvalSummary) emit({type:"text",value:"\n╔═ TRUSTED LOCAL APPROVAL ═╗\n"+oneLine(reply.approvalSummary)+"\n╚═ END TRUSTED APPROVAL ═╝\n"});
     return;
   }
   if (reply.kind === "proposal") {
-    emit({type:"text",value:"Proposed action: "+reply.tool+" "+JSON.stringify(reply.arguments)+"\n"});
-    emit({type:"text",value:"Tool result: "+JSON.stringify(reply.result)+"\n"});
-    if (reply.citations?.length) emit({type:"text",value:"Evidence/citation: "+JSON.stringify(reply.citations)+"\n"});
+    emit({type:"text",value:"Proposed action: "+reply.tool+" [LOCAL TOOL] "+oneLine(reply.arguments)+"\n"});
+    emit({type:"text",value:"[LOCAL TOOL RESULT] "+oneLine(reply.result)+"\n"});
+    if (reply.citations?.length) emit({type:"text",value:"[LOCAL EVIDENCE/CITATION] "+oneLine(reply.citations)+"\n"});
+    if (reply.approvalSummary) emit({type:"text",value:"\n╔═ TRUSTED LOCAL APPROVAL ═╗\n"+oneLine(reply.approvalSummary)+"\n╚═ END TRUSTED APPROVAL ═╝\n"});
     return;
   }
-  emit({type:"text",value:"Limitation/refusal: "+JSON.stringify(reply.result)+"\n"});
+  emit({type:"text",value:"[LOCAL LIMITATION/REFUSAL] "+oneLine(reply.result)+"\n"});
 }
 
-export async function runChatCli(argv, { emit = () => {}, provider = createMockProvider(), stdin = process.stdin } = {}) {
+export async function runChatCli(argv, { emit = () => {}, provider = createMockProvider(), stdin = process.stdin, trustedInput = stdin.isTTY === true } = {}) {
   const rootIndex=argv.indexOf("--root"), root=rootIndex < 0 ? null : argv[rootIndex+1];
   const json=argv.includes("--json"), inputIndex=argv.indexOf("--input"), supplied=inputIndex < 0 ? null : argv[inputIndex+1];
   if (!root) { emit({type:"error",value:"l2b chat requires an explicit --root <project-root>\n"}); return {exitCode:2}; }
@@ -39,11 +57,18 @@ export async function runChatCli(argv, { emit = () => {}, provider = createMockP
     if (!json) emit({type:"text",value:"Network-backed OpenAI session selected. It may send conversation text, a fixed developer instruction, six local tool schemas, and bounded redacted local results. No project files, credentials, environment values, or absolute paths are sent. API usage may incur charges.\n"});
   }
   let session; try { session=await createChatSession({root,provider}); } catch(error) { emit({type:"error",value:"Chat startup refused: "+error.message+"\n"}); return {exitCode:2}; }
-  if (!json) emit({type:"text",value:"Logic2Board M1 local-chat foundation — read-only except preview runtime plans and local session history.\nAuthorized root: "+session.root+"\n"+chatUsage()});
-  const turn=async line => { if (["exit","quit"].includes(line.trim().toLowerCase())) return false; if (line.trim().toLowerCase()==="help") { emit({type:"text",value:chatUsage()}); return true; } if (line.trim().toLowerCase()==="status") { emit({type:json?"json":"text",value:json?{sessionId:session.id,authorizedRoot:session.root}:"Status: authorized root is frozen for this session.\n"}); return true; } renderChat(await chatTurn(session,line),json,emit); return true; };
-  if (supplied !== null) { await turn(supplied); return {exitCode:0,sessionId:session.id}; }
-  const readline=createInterface({input:stdin,terminal:false});
-  for await (const line of readline) if (!await turn(line)) break;
+  if (!json) emit({type:"text",value:"Logic2Board M1 local chat — model tools are read/preview-only; mutation, evidence, and rollback controls are accepted only from this interactive local terminal.\nAuthorized root: "+session.root+"\n"+chatUsage()});
+  const turn=async (line, interactive) => { if (["exit","quit"].includes(line.trim().toLowerCase())) { await cancelPendingAuthorizations(session,"session_exit"); return false; } if (line.trim().toLowerCase()==="help") { emit({type:"text",value:chatUsage()}); return true; } if (line.trim().toLowerCase()==="status") { emit({type:json?"json":"text",value:json?{sessionId:session.id,authorizedRoot:session.root}:"Status: session, root, provider, and model are frozen; local approvals are single-use and time-bounded.\n"}); return true; } renderChat(await handleLocalHumanInput(session,line,{trusted:interactive && trustedInput && !json}),json,emit); return true; };
+  if (supplied !== null) { await turn(supplied,false); await cancelPendingAuthorizations(session,"non_interactive_end"); return {exitCode:0,sessionId:session.id}; }
+  for await (const entry of localInputLines(stdin)) {
+    if (entry.ambiguous) {
+      await cancelPendingAuthorizations(session,"multiline_or_paste_input");
+      renderChat({kind:"control",trusted:true,operation:"control",status:"rejected",message:"Multiline or pasted input was rejected and pending authorization was cancelled."},json,emit);
+      continue;
+    }
+    if (!await turn(entry.line,true)) break;
+  }
+  await cancelPendingAuthorizations(session,"eof");
   if (!json) emit({type:"text",value:"Chat session ended cleanly.\n"});
   return {exitCode:0,sessionId:session.id};
 }

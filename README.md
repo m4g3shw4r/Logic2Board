@@ -47,23 +47,28 @@ model cannot add roots, select processes, access the environment, or escape a
 canonical root. Stdout is reserved for MCP protocol messages; diagnostics use
 stderr.
 
-## M1 local-chat foundation
+## M1 local chat (provisional slices)
 
-The provisional first M1 slice is a local, read-only terminal REPL over six
-existing services: `doctor`, `compatibility`, `inspect`, `maturity`, `validate`,
-and `preview`. It requires and freezes one explicit project root; it does not
-expose apply, rollback, shell/process access, network access, or broad KiCad
-mutation. The built-in deterministic mock provider is local and offline:
+The provisional M1 foundation is a local terminal REPL. The model-facing
+surface remains exactly six services: `doctor`, `compatibility`, `inspect`,
+`maturity`, `validate`, and `preview`. A separate trusted local-human channel
+now accepts exact-ID apply, evidence, and separately confirmed rollback for the
+existing M0 transaction only. Providers never see those tools, commands, IDs,
+or decisions. One explicit project root, provider, model, and session identity
+are frozen. The built-in deterministic mock provider remains local, offline,
+and default:
 
 ```sh
 node apps/cli/bin/l2b.mjs chat --root fixtures/kicad/v10 --mock
 ```
 
-See [the M1 local-chat foundation contract](docs/M1_LOCAL_CHAT_FOUNDATION.md).
+See [the M1 local-chat foundation contract](docs/M1_LOCAL_CHAT_FOUNDATION.md)
+and [trusted approval UX/threat model](docs/M1_APPROVAL_UX.md).
 An optional, explicit OpenAI Responses adapter is also provisional; it is never
 selected by an environment variable and requires both `--provider openai` and
 `--model <explicit-model-id>`. See [its network, credential, and data-boundary
-contract](docs/M1_OPENAI_PROVIDER.md).
+contract](docs/M1_OPENAI_PROVIDER.md). Privileged controls are interactive-only
+in this slice; `--input`, piped stdin, and JSON mode never authorize them.
 
 ## Current status
 

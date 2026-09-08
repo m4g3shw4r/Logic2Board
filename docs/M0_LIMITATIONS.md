@@ -33,9 +33,11 @@ tag is still conditional on the exact candidate commit passing both CI
 platforms. This does not promote any provisional KiCad, maturity, routing,
 manufacturing, or safety claim.
 
-### M1 and later (not started)
+### Post-M0 status and later work
 
-- M1: local terminal chatbot and approval UX over the completed M0 services.
+- M1 has three bounded provisional slices: local chat, the optional explicit
+  OpenAI provider, and trusted interactive exact-ID approval UX. The remaining
+  M1 citation/evidence-display and completion gates are not complete.
 - M2: provenance- and units-aware electrical knowledge kernel.
 - M3: local source ingestion, review, retrieval, and knowledge-pack tooling.
 - M4: controlled schematic authoring and experimental generation adapters.

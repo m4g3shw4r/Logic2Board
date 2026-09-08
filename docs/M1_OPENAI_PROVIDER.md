@@ -1,9 +1,10 @@
 # M1 optional OpenAI provider (provisional)
 
-This second bounded M1 slice adds an optional remote adapter to the existing
-read-only chat foundation. It is not completion of M1, approval UX, or a
-mutation feature. The local deterministic mock remains the default and needs
-neither network access nor credentials.
+This second bounded M1 slice added an optional remote adapter to the chat
+foundation. The later local approval slice does not expand the adapter's
+authority. This is not completion of M1 or a mutation feature. The local
+deterministic mock remains the default and needs neither network access nor
+credentials.
 
 ## Install and start
 
@@ -30,12 +31,16 @@ adapter; mock mode, CI, MCP, M0, and mandatory tests make no network request.
 
 ## Remote data and authority boundary
 
-The request contains only the current conversation text, a small fixed
+The request contains only the current non-privileged conversation text, a small fixed
 developer instruction, schemas for `doctor`, `compatibility`, `inspect`,
 `maturity`, `validate`, and `preview`, and a compact redacted result from a
 previous allowed tool call. It never uploads KiCad/project files, source
 contents, session files, environment values, credentials, absolute paths, or
-unrelated output. Relative paths are used where a path is necessary.
+unrelated output. Relative paths are used where a path is necessary. Preview
+results are additionally stripped of plan IDs, transaction IDs, recovery
+references, authorization data, and absolute paths before a follow-up request.
+Privileged local commands and natural-language authorization attempts are
+intercepted locally and never become provider input.
 
 The provider can suggest at most one tool at a time. Local code validates the
 name, exact schema, argument types, canonical frozen root, and existing command

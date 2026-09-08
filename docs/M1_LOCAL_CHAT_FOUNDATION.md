@@ -1,8 +1,9 @@
 # M1 local-chat foundation (provisional)
 
-This is the first bounded M1 slice, not a complete M1 milestone or a
-production chatbot. `l2b chat --root <project-root> --mock` supplies a local,
-read-only terminal REPL over existing Logic2Board application services.
+This began as the first bounded M1 slice and now also hosts the third slice's
+separate trusted local-human control channel. It is not a complete M1
+milestone or production chatbot. `l2b chat --root <project-root> --mock`
+supplies a local terminal REPL over existing Logic2Board application services.
 
 ## Authority and provider boundary
 
@@ -23,12 +24,13 @@ conversation -> untrusted provider proposal -> validate/root confinement
              -> shared command service -> structured result + citations
 ```
 
-Allowed tools are `doctor`, `compatibility`, `inspect`, `maturity`, `validate`,
-and `preview`. Chat never exposes apply, rollback, evidence mutation, arbitrary
-files, shell/process execution, networking, routing, sourcing, manufacturing,
-simulation, document ingestion, knowledge packs, or model training. Requests
-for those capabilities receive an `unsupported` or `review_required` result;
-the normal non-chat CLI/MCP authority path remains required.
+Model/provider tools remain exactly `doctor`, `compatibility`, `inspect`,
+`maturity`, `validate`, and `preview`. A separate local parser accepts
+interactive exact-ID apply/evidence/rollback controls before any provider call;
+see [the approval UX and threat model](M1_APPROVAL_UX.md). Chat never exposes
+those controls to a provider, nor arbitrary files, shell/process execution,
+networking, routing, sourcing, manufacturing, simulation, document ingestion,
+knowledge packs, or model training.
 
 ## Use
 
@@ -43,18 +45,22 @@ node apps/cli/bin/l2b.mjs chat --root fixtures/kicad/v10 --mock --json --input "
 The banner states the authority limit. `help`, `status`, `exit`, and EOF are
 handled locally. Terminal output separates conversation, proposed action, tool
 result, evidence/citation, and limitation/refusal. Preview can create its
-existing runtime plan only; it does not alter a project source.
+existing runtime plan only; it does not alter a project source. Privileged
+slash controls are interactive-only and are disabled for `--input`, piped
+stdin, and JSON mode.
 
 ## Session and citation records
 
-Records use `l2b-chat-session-v1` JSON Lines beneath
+Conversation records use `l2b-chat-session-v1` JSON Lines beneath
 `<authorized-root>/.l2b/sessions/`, which is ignored by Git. They contain a
 session ID, timestamps, root identity hash, user input, provider proposal,
 invoked tool, structured result, and citations. They never intentionally store
 environment values, credentials, raw executable paths, chain of thought, or
-unneeded source text. Each complete append is written through a temporary file
-and atomic replacement. A failed write reports an error without changing a
-project source.
+unneeded source text. Local authorization events use a separate
+`l2b-local-authorization-v1` JSONL file containing checksums and relative paths,
+not exact privileged IDs or command text. Each complete append is written
+through a temporary file and atomic replacement. A failed pre-authorization
+write prevents mutation.
 
 Session records are rejected when malformed, linked outside runtime storage,
 wrong-project, or contract-invalid. Deletion is local: exit the chat process
