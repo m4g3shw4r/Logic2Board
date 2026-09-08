@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { discoverKiCad, executableCandidates } from "../../../packages/compatibility/src/kicad-capabilities.mjs";
+import { compatibilityReport, discoverKiCad, executableCandidates } from "../../../packages/compatibility/src/kicad-capabilities.mjs";
 import { validateStagedPcbWithKiCad } from "../../../packages/kicad-cli-adapter/src/pcb-validation.mjs";
 import { runReadCommand } from "../../../packages/core/src/service.mjs";
 import { previewMutation, applyMutation, rollbackMutation } from "../../../packages/transactions/src/service.mjs";
@@ -32,14 +32,8 @@ if (!command || ["--help","-h"].includes(command)) {
     return { output:json({tool:"logic2board",command:"doctor",selected:result.selected,attempts:result.attempts,diagnostics:result.diagnostics??[]}), exitCode:result.selected?0:2 };
   }
 } else if(command === "compatibility") {
-  return { output:json({tool:"logic2board",command:"compatibility",policy:"Operation support is enabled only after runtime detection and fixture verification.",generations:{
-    "10":"primary; mutations require preview and round-trip proof",
-    "9":"secondary; mutations require preview and round-trip proof",
-    "8":"provisional; read-only until operation proof exists",
-    "7":"provisional; read-only until operation proof exists",
-    "6":"experimental inspection only",
-    "other":"unsupported"
-  }}), exitCode:0 };
+  const discovered = await discoverKiCad();
+  return { output:json({tool:"logic2board",command:"compatibility",...compatibilityReport(discovered.selected)}), exitCode:0 };
 } else if (["preview", "apply", "rollback", "evidence"].includes(command)) {
   const option = name => { const index = argumentsList.indexOf(name); return index < 0 ? null : argumentsList[index + 1] ?? null; };
   const root = option("--root");

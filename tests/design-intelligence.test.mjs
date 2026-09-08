@@ -212,7 +212,11 @@ test("ambiguous directories, invalid UTF-8 and malformed project JSON fail hones
 });
 test("CLI compatibility output and doctor missing executable behavior remain intact",async()=>{
   const c=await runCli(["compatibility"]);
-  assert.equal(c.exitCode,0);assert.equal(c.output.generations["6"],"experimental inspection only");
+  assert.equal(c.exitCode,0);
+  assert.equal(c.output.generations["6"].role,"experimental");
+  assert.equal(c.output.generations["6"].fileAdapterEvidence.state,"provisional");
+  assert.equal(c.output.generations["6"].nativeRuntimeEvidence.state,"unknown");
+  assert.deepEqual(c.output.generations["9"].mutation.adapters,[]);
   const d=await runCli(["doctor","--kicad-cli","not-an-installed-executable"]);
   assert.equal(d.exitCode,2);assert.equal(d.output.selected,null);
   const missing=await runCli(["inspect"]);

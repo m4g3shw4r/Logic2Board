@@ -12,6 +12,41 @@ export const GENERATION_POLICY = Object.freeze({
   6: { status: "experimental", default_operations: ["inspect"] }
 });
 
+const FORMAT_EVIDENCE = Object.freeze({
+  10: { pcb: ["20260206"], schematic: ["20260306"] },
+  9: { pcb: ["20241229"], schematic: ["20250114"] },
+  8: { pcb: ["20240108"], schematic: ["20231120"] },
+  7: { pcb: ["20221018"], schematic: ["20230121"] },
+  6: { pcb: ["20211014"], schematic: ["20211123"] }
+});
+
+export function compatibilityReport(selected = null) {
+  const generations = {};
+  for (const [generation, policy] of Object.entries(GENERATION_POLICY)) {
+    const observed = selected?.version?.major === Number(generation);
+    generations[generation] = {
+      role: policy.status,
+      evidenceState: "provisional",
+      fileAdapterEvidence: {
+        state: "provisional",
+        scope: "synthetic_subset",
+        revisions: FORMAT_EVIDENCE[generation]
+      },
+      nativeRuntimeEvidence: observed
+        ? { state:"verified", version:selected.version.normalized, scope:"discovery_and_capability_probes", capabilities:selected.capabilities }
+        : { state:"unknown", versions:[] },
+      mutation: generation === "10"
+        ? { state:"provisional", adapters:["kicad-pcb-20260206-move-footprint-v1"], maturity:"insufficient_evidence" }
+        : { state:"unsupported", adapters:[] }
+    };
+  }
+  generations.other = { role:"unsupported", evidenceState:"unsupported", nativeRuntimeEvidence:{ state:"unknown", versions:[] }, mutation:{ state:"unsupported", adapters:[] } };
+  return {
+    policy:"Roles describe roadmap priority, not verified compatibility. Native observations and synthetic file-adapter evidence are reported separately; operations require exact runtime and fixture proof.",
+    generations
+  };
+}
+
 export function parseKiCadVersion(output) {
   const text = String(output ?? "");
   const match = text.match(VERSION_PATTERN) ?? text.match(/^\s*([0-9]+)\.([0-9]+)(?:\.([0-9]+))?\s*$/);

@@ -7,7 +7,7 @@ Base: `00af115f19c3eabaad0df74b7f805d970510e71c`. Implemented without copying le
 Node 20 or newer; no runtime dependencies are required.
 
 ```sh
-npm install --package-lock=false --ignore-scripts
+npm ci --ignore-scripts
 node apps/cli/bin/l2b.mjs inspect fixtures/kicad/synthetic/pair.net
 node apps/cli/bin/l2b.mjs maturity fixtures/kicad/v10/outline-only-board.kicad_pcb
 node apps/cli/bin/l2b.mjs validate fixtures/kicad/synthetic/pair.net

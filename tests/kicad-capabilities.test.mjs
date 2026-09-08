@@ -1,12 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  compatibilityReport,
   declaredSupport,
   discoverKiCad,
   executableCandidates,
   parseKiCadVersion,
   probeKiCadCli
 } from "../packages/compatibility/src/kicad-capabilities.mjs";
+
+test("compatibility separates roadmap roles, synthetic evidence, and observed runtimes", () => {
+  const report = compatibilityReport({
+    version:{ major:10, normalized:"10.0.3" },
+    capabilities:{ pcb_drc:true }
+  });
+  assert.equal(report.generations["10"].role,"primary");
+  assert.equal(report.generations["10"].nativeRuntimeEvidence.state,"verified");
+  assert.equal(report.generations["10"].nativeRuntimeEvidence.version,"10.0.3");
+  assert.equal(report.generations["10"].mutation.maturity,"insufficient_evidence");
+  for (const generation of ["6","7","8","9"])
+    assert.equal(report.generations[generation].nativeRuntimeEvidence.state,"unknown");
+});
 
 test("parses KiCad semantic versions", () => {
   assert.deepEqual(parseKiCadVersion("Application: KiCad PCB Editor\nVersion: 10.0.3"), {

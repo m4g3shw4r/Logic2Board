@@ -2,9 +2,11 @@
 
 ## Development contract
 
-Use Node 20 or later. Run the following before proposing a change:
+Use Node 20 or later. Install exactly from the tracked lockfile, then run the
+release checks:
 
 ```sh
+npm ci --ignore-scripts
 npm run check
 npm test
 npm run verify:boundary

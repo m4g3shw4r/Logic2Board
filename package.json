@@ -2,6 +2,7 @@
   "name": "@logic2board/workspace",
   "version": "0.1.0",
   "private": true,
+  "license": "CC0-1.0",
   "description": "Product-independent, version-aware KiCad automation platform.",
   "type": "module",
   "engines": {
