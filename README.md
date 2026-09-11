@@ -86,6 +86,12 @@ See [the Day 3 contract, usage, and limitations](docs/DAY3_DESIGN_INTELLIGENCE.m
 
 The long-term product is a [local terminal engineering chatbot with a Developer Knowledge Studio](docs/PRODUCT_ROADMAP_2026-09-07.md). Users provide exact local book or transcript files; Logic2Board builds reviewed, versioned knowledge packs without fetching source material. A [living open-source EDA ecosystem plan](docs/OPEN_SOURCE_EDA_ECOSYSTEM_2026-09-07.md) governs optional KiCad, automation, generation, simulation, routing, rendering, and interchange adapters.
 
+The first module-registry slice is available under `packages/module-registry`. It
+defines the versioned `l2b.module.v1` JSON manifest, validates licenses,
+interfaces, validation states, and safe relative artifact paths, and provides a
+deterministic catalog loader/search helper. It is metadata-only: it does not
+generate or modify KiCad files.
+
 ## Core principles
 
 - Detect capabilities instead of assuming a KiCad version.

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "l2b.module.v1",
+  "id": "bme280-sensor",
+  "version": "1.0.0",
+  "name": "BME280 environmental sensor",
+  "category": "sensor",
+  "description": "Temperature, humidity, and pressure sensor for a 3.3 V I2C design.",
+  "manufacturerParts": ["BME280"],
+  "compatibleBoards": ["generic-3v3"],
+  "interfaces": [
+    {
+      "type": "i2c",
+      "voltage": "3.3V",
+      "defaultAddress": "0x76",
+      "pins": {
+        "power": "VCC",
+        "ground": "GND",
+        "clock": "SCL",
+        "data": "SDA"
+      }
+    }
+  ],
+  "artifacts": {
+    "symbol": "symbols/bme280.kicad_sym",
+    "footprint": "footprints/bme280.kicad_mod",
+    "model3d": "models/bme280.step",
+    "referenceSchematic": "examples/bme280.kicad_sch",
+    "referencePcb": "examples/bme280.kicad_pcb"
+  },
+  "sourceUrls": ["https://www.bosch-sensortec.com/products/environmental-sensors/humidity-sensors-bme280/"],
+  "examples": ["examples/basic-i2c"],
+  "licenses": {
+    "hardware": "CERN-OHL-S-2.0",
+    "software": "MIT",
+    "documentation": "CC-BY-4.0"
+  },
+  "validation": {
+    "state": "provisional",
+    "checks": {
+      "manifest": "verified",
+      "symbol": "unknown",
+      "footprint": "unknown",
+      "electrical": "provisional"
+    }
+  }
+}
