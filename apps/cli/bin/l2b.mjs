@@ -6,7 +6,7 @@ import { createMockProvider } from "../../../packages/model-providers/src/mock-p
 import { createOpenAIProvider } from "../../../packages/model-providers/src/openai-provider.mjs";
 
 function usage() {
-  return ["Usage:","  l2b chat --root <project-root> [--mock] [--json] [--input <request>]","  l2b chat --root <project-root> --provider openai --model <model-id> [--json] [--input <request>]","  l2b doctor [--kicad-cli <path>]","  l2b compatibility","  l2b inspect <path> [--json]","  l2b maturity <path> [--json]","  l2b validate <path> [--json]","  l2b preview move_footprint --source <pcb> --reference <ref> --x <mm> --y <mm> --root <project-root>","  l2b apply <plan-id> --root <project-root>","  l2b rollback <transaction-id> --root <project-root>","  l2b evidence <transaction-id> --root <project-root>"].join("\n");
+  return ["Usage:","  l2b chat --root <project-root> [--mock] [--json] [--input <request>]","  l2b chat --root <project-root> --provider openai --model <model-id> [--json] [--input <request>]","  l2b doctor [--kicad-cli <path>] [--progress]","  l2b compatibility [--progress]","  l2b inspect <path> [--json] [--progress]","  l2b maturity <path> [--json] [--progress]","  l2b validate <path> [--json] [--progress]","  l2b preview move_footprint --source <pcb> --reference <ref> --x <mm> --y <mm> --root <project-root> [--progress]","  l2b apply <plan-id> --root <project-root> [--progress]","  l2b rollback <transaction-id> --root <project-root> [--progress]","  l2b evidence <transaction-id> --root <project-root> [--progress]"].join("\n");
 }
 
 function chatUsage() { return "M1 local chat: doctor, compatibility, inspect [path], maturity [path], validate [path], preview <pcb> <ref> <x> <y>.\nTrusted local controls: /pending; /apply <exact-plan-id>; /evidence <exact-transaction-id>; /rollback <exact-transaction-id>; /confirm rollback <exact-transaction-id>; /cancel; /help. Bare help, status, and exit stay local.\n"; }
@@ -104,6 +104,10 @@ export async function runChatCli(argv, { emit = () => {}, provider = createMockP
 export async function runCli(argv, { emit = () => {} } = {}) {
   const [command, ...argumentsList] = argv;
   const json = value => { emit({ type:"json", value }); return value; };
+  const progressEnabled = argumentsList.includes("--progress");
+  const onProgress = progressEnabled
+    ? event => emit({ type:"progress", value:event })
+    : undefined;
   const option = name => { const index = argumentsList.indexOf(name); return index < 0 ? null : argumentsList[index + 1] ?? null; };
   if (!command || ["--help", "-h"].includes(command)) {
     emit({ type:"text", value:usage()+"\n" }); return { exitCode:command ? 0 : 1 };
@@ -111,7 +115,7 @@ export async function runCli(argv, { emit = () => {} } = {}) {
   if (command === "chat") return runChatCli(argumentsList, {emit});
   let input = {}, context = {};
   if (["inspect", "maturity", "validate"].includes(command)) {
-    const paths = argumentsList.filter(arg => arg !== "--json");
+    const paths = argumentsList.filter(arg => !["--json", "--progress"].includes(arg));
     if (paths.length !== 1 || paths[0].startsWith("--")) return { output:json({tool:"logic2board",command,status:"error",message:"Exactly one input path is required. "+usage()}), exitCode:2 };
     input = { path:paths[0] };
   } else if (command === "doctor") {
@@ -128,6 +132,7 @@ export async function runCli(argv, { emit = () => {} } = {}) {
   } else if (command !== "compatibility") {
     emit({ type:"error", value:"Unknown command: "+command+"\n"+usage()+"\n" }); return { exitCode:1 };
   }
+  if (onProgress) context.onProgress = onProgress;
   const result = await runM0Command(command, input, context);
   json(result.output);
   return result;
@@ -136,6 +141,7 @@ export async function runCli(argv, { emit = () => {} } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = await runCli(process.argv.slice(2), { emit:item => {
     if (item.type === "json") process.stdout.write(JSON.stringify(item.value,null,2)+"\n");
+    else if (item.type === "progress") process.stderr.write(`[progress] ${item.value.command}: ${item.value.stage}${item.value.detail ? ` (${item.value.detail})` : ""}\n`);
     else (item.type === "error" ? process.stderr : process.stdout).write(item.value);
   }});
   process.exitCode = result.exitCode;
