@@ -67,3 +67,12 @@ test("all nine CLI commands execute their documented bounded contracts", async (
     await rm(root, { recursive:true, force:true });
   }
 });
+
+test("progress mode emits live local stages before the command result", async () => {
+  const emitted = [];
+  const result = await runCli(["compatibility", "--progress"], { emit:item => emitted.push(item) });
+  assert.equal(result.exitCode, 0);
+  const progressEvents = emitted.filter(item => item.type === "progress");
+  assert.deepEqual(progressEvents.map(item => item.value.stage), ["started", "discovering_kicad", "completed"]);
+  assert.equal(emitted.at(-1).type, "json");
+});

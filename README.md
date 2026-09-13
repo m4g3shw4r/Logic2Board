@@ -70,6 +70,26 @@ selected by an environment variable and requires both `--provider openai` and
 contract](docs/M1_OPENAI_PROVIDER.md). Privileged controls are interactive-only
 in this slice; `--input`, piped stdin, and JSON mode never authorize them.
 
+For the bounded CLI commands, add `--progress` to observe local stages on
+stderr while the final machine-readable result remains on stdout:
+
+```sh
+node apps/cli/bin/l2b.mjs validate <board-path> --progress
+node apps/cli/bin/l2b.mjs preview move_footprint --source <board-path> --reference R1 --x 12 --y 13 --root <project-root> --progress
+```
+
+Progress reports only stages reached by the shared local service, such as
+project reading, preview construction, transaction staging, and completion.
+It is not a claim that a complete board-generation workflow exists.
+
+The current routing feasibility gate can run Freerouting against a disposable
+Specctra design and record a session artifact. KiCad CLI 10.0.3 was tested
+against a `.ses` file and refused it as an unknown import type, so the session
+is not yet applied back to a KiCad PCB. Routing output must therefore remain
+fixture evidence until a supported disposable import path is verified.
+Both route and session-import results bind their input and output SHA-256
+hashes so later evidence can detect changed designs, sessions, or candidates.
+
 ## Current status
 
 The runnable MCP gate is implemented and locally verified for exactly the nine
