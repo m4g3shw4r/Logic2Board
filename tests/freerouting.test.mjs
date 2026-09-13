@@ -29,7 +29,7 @@ test("bounded Freerouting adapter records disposable session output", async () =
         return { ok: true, code: 0, stdout: "final score: 999.99 (0 unrouted and 0 violations)" };
       }
     });
-    assert.equal(result.status, "pass");
+    assert.equal(result.status, "pass", JSON.stringify(result));
     assert.equal(result.output.bytes, 14);
     assert.match(result.output.hash, /^[a-f0-9]{64}$/);
     assert.deepEqual(result.output.routing, { score: 999.99, unrouted: 0, violations: 0 });

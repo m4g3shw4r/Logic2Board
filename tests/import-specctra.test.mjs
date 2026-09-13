@@ -27,7 +27,7 @@ test("Specctra session import records disposable KiCad output", async () => {
         return { ok: true, code: 0 };
       }
     });
-    assert.equal(result.status, "pass");
+    assert.equal(result.status, "pass", JSON.stringify(result));
     assert.equal(result.output.bytes, 14);
     assert.match(result.output.hash, /^[a-f0-9]{64}$/);
     assert.match(result.inputs.boardHash, /^[a-f0-9]{64}$/);
@@ -94,7 +94,7 @@ test("committed session import remains explicit when sidecar cleanup fails", asy
         return { ok: true, code: 0 };
       }
     });
-    assert.equal(result.status, "pass_with_cleanup_failure");
+    assert.equal(result.status, "pass_with_cleanup_failure", JSON.stringify(result));
     assert.equal(result.output.bytes, 14);
     assert.match(result.output.hash, /^[a-f0-9]{64}$/);
     assert.equal(await readFile(output, "utf8"), "imported-board");
