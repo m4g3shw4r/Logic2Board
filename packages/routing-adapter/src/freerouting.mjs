@@ -5,6 +5,9 @@ import { canonicalRoots, canonicalSource } from "../../transactions/src/path-pol
 import { defaultRunner } from "../../compatibility/src/kicad-capabilities.mjs";
 
 const hashBytes = bytes => createHash("sha256").update(bytes).digest("hex");
+const samePath = (left, right) => process.platform === "win32"
+  ? left.toLocaleLowerCase("en-US") === right.toLocaleLowerCase("en-US")
+  : left === right;
 const removeOwnedOutput = async path => {
   const info = await lstat(path).catch(error => error.code === "ENOENT" ? null : Promise.reject(error));
   if (info?.isFile() && !info.isSymbolicLink()) await unlink(path);
@@ -32,7 +35,7 @@ export async function routeWithFreerouting({ java, jar, design, output, root, ru
     [canonicalRoot] = await canonicalRoots([root]);
     canonicalDesign = await canonicalSource(design, [canonicalRoot]);
     const canonicalJar = await canonicalSource(jar, [canonicalRoot]);
-    if (outputPath.includes("\0") || dirname(outputPath) !== dirname(canonicalDesign)) {
+    if (outputPath.includes("\0") || !samePath(dirname(outputPath), dirname(canonicalDesign))) {
       throw new Error("Routing output must be a sibling of the authorized design input");
     }
     const outputInfo = await lstat(outputPath).catch(error => error.code === "ENOENT" ? null : Promise.reject(error));

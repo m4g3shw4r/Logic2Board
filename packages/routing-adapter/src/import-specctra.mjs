@@ -7,6 +7,9 @@ import { canonicalRoots, canonicalSource } from "../../transactions/src/path-pol
 import { defaultRunner } from "../../compatibility/src/kicad-capabilities.mjs";
 
 const hashBytes = bytes => createHash("sha256").update(bytes).digest("hex");
+const samePath = (left, right) => process.platform === "win32"
+  ? left.toLocaleLowerCase("en-US") === right.toLocaleLowerCase("en-US")
+  : left === right;
 const removeOwnedOutput = async path => {
   const info = await lstat(path).catch(error => error.code === "ENOENT" ? null : Promise.reject(error));
   if (info?.isFile() && !info.isSymbolicLink()) await unlink(path);
@@ -23,7 +26,7 @@ export async function importSpecctraSession({ python, board, session, output, ro
     const canonicalSession = await canonicalSource(session, [canonicalRoot]);
     const outputPath = resolve(output);
     let stagedOutput;
-    if (dirname(outputPath) !== dirname(canonicalBoard)) throw new Error("Imported output must be a sibling of the authorized board input");
+    if (!samePath(dirname(outputPath), dirname(canonicalBoard))) throw new Error("Imported output must be a sibling of the authorized board input");
     if (!outputPath.toLowerCase().endsWith(".kicad_pcb")) throw new Error("Imported output must use the .kicad_pcb extension");
     stagedOutput = `${outputPath.slice(0, -".kicad_pcb".length)}.${randomUUID()}.kicad_pcb`;
     const sidecars = [`${stagedOutput.slice(0, -".kicad_pcb".length)}.kicad_prl`, `${stagedOutput.slice(0, -".kicad_pcb".length)}.kicad_pro`];
