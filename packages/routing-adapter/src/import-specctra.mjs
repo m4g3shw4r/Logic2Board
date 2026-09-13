@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { basename, dirname, resolve } from "node:path";
-import { lstat, readFile, rename, unlink } from "node:fs/promises";
+import { lstat, readFile, realpath, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { canonicalRoots, canonicalSource } from "../../transactions/src/path-policy.mjs";
@@ -26,7 +26,8 @@ export async function importSpecctraSession({ python, board, session, output, ro
     const canonicalSession = await canonicalSource(session, [canonicalRoot]);
     const outputPath = resolve(output);
     let stagedOutput;
-    if (!samePath(dirname(outputPath), dirname(canonicalBoard))) throw new Error("Imported output must be a sibling of the authorized board input");
+    const outputDirectory = await realpath(dirname(outputPath));
+    if (!samePath(outputDirectory, dirname(canonicalBoard))) throw new Error("Imported output must be a sibling of the authorized board input");
     if (!outputPath.toLowerCase().endsWith(".kicad_pcb")) throw new Error("Imported output must use the .kicad_pcb extension");
     stagedOutput = resolve(
       dirname(canonicalBoard),

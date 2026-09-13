@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { basename, dirname, resolve } from "node:path";
-import { lstat, readFile, rename, unlink } from "node:fs/promises";
+import { lstat, readFile, realpath, rename, unlink } from "node:fs/promises";
 import { canonicalRoots, canonicalSource } from "../../transactions/src/path-policy.mjs";
 import { defaultRunner } from "../../compatibility/src/kicad-capabilities.mjs";
 
@@ -35,7 +35,8 @@ export async function routeWithFreerouting({ java, jar, design, output, root, ru
     [canonicalRoot] = await canonicalRoots([root]);
     canonicalDesign = await canonicalSource(design, [canonicalRoot]);
     const canonicalJar = await canonicalSource(jar, [canonicalRoot]);
-    if (outputPath.includes("\0") || !samePath(dirname(outputPath), dirname(canonicalDesign))) {
+    const outputDirectory = await realpath(dirname(outputPath));
+    if (outputPath.includes("\0") || !samePath(outputDirectory, dirname(canonicalDesign))) {
       throw new Error("Routing output must be a sibling of the authorized design input");
     }
     const outputInfo = await lstat(outputPath).catch(error => error.code === "ENOENT" ? null : Promise.reject(error));
