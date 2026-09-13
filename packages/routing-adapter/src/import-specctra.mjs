@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { lstat, readFile, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -28,7 +28,10 @@ export async function importSpecctraSession({ python, board, session, output, ro
     let stagedOutput;
     if (!samePath(dirname(outputPath), dirname(canonicalBoard))) throw new Error("Imported output must be a sibling of the authorized board input");
     if (!outputPath.toLowerCase().endsWith(".kicad_pcb")) throw new Error("Imported output must use the .kicad_pcb extension");
-    stagedOutput = `${outputPath.slice(0, -".kicad_pcb".length)}.${randomUUID()}.kicad_pcb`;
+    stagedOutput = resolve(
+      dirname(canonicalBoard),
+      `${basename(outputPath, ".kicad_pcb")}.${randomUUID()}.kicad_pcb`
+    );
     const sidecars = [`${stagedOutput.slice(0, -".kicad_pcb".length)}.kicad_prl`, `${stagedOutput.slice(0, -".kicad_pcb".length)}.kicad_pro`];
     const existing = await Promise.all([outputPath, ...sidecars].map(path => lstat(path).catch(error => error.code === "ENOENT" ? null : Promise.reject(error))));
     if (existing.some(Boolean)) throw new Error("Imported output or KiCad sidecar already exists; use a disposable output path");

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { lstat, readFile, rename, unlink } from "node:fs/promises";
 import { canonicalRoots, canonicalSource } from "../../transactions/src/path-policy.mjs";
 import { defaultRunner } from "../../compatibility/src/kicad-capabilities.mjs";
@@ -40,7 +40,7 @@ export async function routeWithFreerouting({ java, jar, design, output, root, ru
     }
     const outputInfo = await lstat(outputPath).catch(error => error.code === "ENOENT" ? null : Promise.reject(error));
     if (outputInfo) throw new Error("Routing output already exists; use a disposable output path");
-    stagedOutput = `${outputPath}.${randomUUID()}.l2b-output`;
+    stagedOutput = resolve(dirname(canonicalDesign), `${basename(outputPath)}.${randomUUID()}.l2b-output`);
     const command = [java, "-jar", canonicalJar, "-de", canonicalDesign, "-do", stagedOutput, "-l", "en", "-mt", "1"];
     const [designBytes, jarBytes] = await Promise.all([readFile(canonicalDesign), readFile(canonicalJar)]);
     const inputs = { designHash: hashBytes(designBytes), jarHash: hashBytes(jarBytes) };
